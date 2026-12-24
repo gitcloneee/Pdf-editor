@@ -1,0 +1,811 @@
+proot-distro login ubuntu -- bash -c 'cat << '\''EOF'\'' > /root/pdf_bot/static/index.html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Local PDF Studio</title>
+<style>
+  :root {
+    --bg: #0f172a; --card: #1e293b; --card2: #0b1220; --border: #334155;
+    --text: #f1f5f9; --muted: #94a3b8; --accent: #38bdf8; --accent2: #0284c7;
+    --danger: #ef4444; --ok: #22c55e; --warn: #f59e0b;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); }
+  header {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+    gap: 10px; padding: 12px 18px; background: var(--card2); border-bottom: 1px solid var(--border);
+  }
+  header h1 { margin: 0; font-size: 1.1rem; display: flex; align-items: center; gap: 8px; }
+  .badge { font-size: 0.72rem; background: #1e3a5f; color: var(--accent); padding: 3px 8px; border-radius: 999px; }
+  .top-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+  button, .btn {
+    background: var(--card); color: var(--text); border: 1px solid var(--border);
+    padding: 8px 12px; border-radius: 8px; cursor: pointer; font-size: 0.86rem; font-weight: 500;
+  }
+  button:hover { border-color: var(--accent); }
+  button.primary { background: var(--accent2); border-color: var(--accent); color: #fff; }
+  button.primary:hover { background: #0369a1; }
+  button.danger { background: #7f1d1d; border-color: var(--danger); }
+  button:disabled { opacity: 0.45; cursor: not-allowed; }
+  input, select {
+    width: 100%; background: var(--card2); color: var(--text); border: 1px solid var(--border);
+    padding: 9px 10px; border-radius: 8px; font-size: 0.9rem; margin-top: 4px;
+  }
+  label { display: block; font-size: 0.82rem; color: var(--muted); margin-top: 10px; }
+  .container { max-width: 1280px; margin: 0 auto; padding: 16px; }
+  .hidden { display: none !important; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px; }
+  .upload-zone {
+    max-width: 560px; margin: 40px auto; text-align: center; padding: 36px 20px;
+    border: 2px dashed var(--border); border-radius: 14px; background: var(--card);
+  }
+  .upload-zone.drag { border-color: var(--accent); background: #172554; }
+  .workspace { display: grid; grid-template-columns: 390px 1fr; gap: 16px; align-items: start; }
+  @media (max-width: 880px) { .workspace { grid-template-columns: 1fr; } }
+  .tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 14px; }
+  .tab-btn { padding: 8px 6px; font-size: 0.8rem; text-align: center; }
+  .tab-btn.active { background: var(--accent2); border-color: var(--accent); color: #fff; }
+  .preview-box { text-align: center; }
+  .preview-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; }
+  .preview-wrap {
+    position: relative; display: inline-block; max-width: 100%; background: #fff;
+    border-radius: 6px; overflow: hidden; box-shadow: 0 8px 24px rgba(0,0,0,0.45);
+  }
+  #previewImg { display: block; max-width: 100%; max-height: 75vh; height: auto; }
+  #previewImg.pick-mode { cursor: crosshair; outline: 3px solid var(--warn); }
+  .pick-banner {
+    background: #78350f; color: #fef3c7; padding: 8px 12px; border-radius: 8px;
+    margin-bottom: 10px; font-size: 0.85rem;
+  }
+  .row { display: flex; gap: 8px; margin-top: 10px; }
+  .row > * { flex: 1; }
+  .tbl-wrap { max-height: 260px; overflow: auto; margin-top: 10px; border: 1px solid var(--border); border-radius: 8px; }
+  table.grid { width: 100%; border-collapse: collapse; font-size: 0.78rem; }
+  table.grid td, table.grid th { border: 1px solid var(--border); padding: 5px 7px; text-align: left; }
+  table.grid td { cursor: pointer; background: var(--card2); }
+  table.grid td:hover { background: #1e3a5f; }
+  table.grid td.selected { background: var(--accent2); color: #fff; }
+  .status-bar {
+    position: fixed; bottom: 16px; right: 16px; left: 16px; max-width: 480px; margin: 0 auto;
+    padding: 11px 16px; border-radius: 10px; background: #064e3b; border: 1px solid var(--ok);
+    color: #ecfdf5; font-size: 0.88rem; z-index: 99; box-shadow: 0 8px 24px rgba(0,0,0,0.5);
+  }
+  .status-bar.err { background: #7f1d1d; border-color: var(--danger); color: #fef2f2; }
+  .status-bar.busy { background: #1e3a5f; border-color: var(--accent); color: #e0f2fe; }
+  .modal-bg {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.7); display: flex;
+    align-items: center; justify-content: center; padding: 16px; z-index: 100;
+  }
+  .modal { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 20px; width: 100%; max-width: 400px; }
+  .hint { font-size: 0.78rem; color: var(--muted); margin-top: 6px; line-height: 1.4; }
+  .pill-list { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .pill { font-size: 0.78rem; background: var(--card2); border: 1px solid var(--border); padding: 4px 8px; border-radius: 6px; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>📄 Local PDF Studio <span class="badge">100% Local Python</span></h1>
+  <div id="topActions" class="top-actions hidden">
+    <button id="undoBtn" onclick="doUndo()" disabled>↩️ Undo</button>
+    <button onclick="downloadExport('pdf')">📥 PDF</button>
+    <button onclick="openEncryptModal()">🔐 Encrypted PDF</button>
+    <button onclick="downloadExport('docx')">📝 Word</button>
+    <button onclick="downloadExport('xlsx')">📊 Excel</button>
+    <button class="danger" onclick="resetApp()">New File</button>
+  </div>
+</header>
+
+<div class="container">
+  <!-- Upload Screen -->
+  <div id="uploadScreen" class="upload-zone" ondragover="dragOver(event)" ondragleave="dragLeave(event)" ondrop="dropFiles(event)">
+    <h2>Upload PDF, Photos, or ZIP Batch</h2>
+    <p class="hint">Supports native PDFs, password-protected PDFs, scanned PDFs/images (OCR), and .ZIP archives of PDFs.</p>
+    <input id="fileInput" type="file" multiple accept=".pdf,.zip,.jpg,.jpeg,.png,.webp" class="hidden" onchange="uploadSelected(this.files)" />
+    <div style="margin-top: 18px;">
+      <button class="primary" onclick="document.getElementById('fileInput').click()">Choose File(s)</button>
+    </div>
+  </div>
+
+  <!-- Password Unlock Panel -->
+  <div id="unlockPanel" class="card hidden" style="max-width:440px;margin:30px auto;">
+    <h3>🔒 Password-Protected PDF</h3>
+    <p class="hint">Enter the password to unlock <b id="lockedFileName"></b>.</p>
+    <label>PDF Password<input id="unlockPass" type="password" placeholder="Enter password" /></label>
+    <div class="row">
+      <button class="primary" onclick="submitUnlock()">Unlock PDF</button>
+      <button onclick="resetApp()">Cancel</button>
+    </div>
+  </div>
+
+  <!-- OCR Language Picker -->
+  <div id="ocrPanel" class="card hidden" style="max-width:460px;margin:30px auto;">
+    <h3>🔍 Scanned Document / Photos Detected</h3>
+    <p class="hint">Run Tesseract OCR so you can search, replace text, and export to Word/Excel cleanly.</p>
+    <div class="row">
+      <button class="primary" onclick="submitOcr('eng')">English</button>
+      <button class="primary" onclick="submitOcr('hin')">Hindi</button>
+      <button class="primary" onclick="submitOcr('eng+hin')">Eng + Hindi</button>
+    </div>
+    <div class="row">
+      <button onclick="submitOcr('skip')">Skip OCR (Organize / Sign Only)</button>
+    </div>
+  </div>
+
+  <!-- ZIP Batch Panel -->
+  <div id="zipPanel" class="card hidden" style="max-width:600px;margin:20px auto;">
+    <h3>📦 ZIP Batch Processor</h3>
+    <p class="hint">Files detected inside <b id="zipFileName"></b>:</p>
+    <div id="zipFileList" class="pill-list"></div>
+    <hr style="border:0;border-top:1px solid var(--border);margin:16px 0;" />
+    <h4>Option A: Single Find &amp; Replace Rule</h4>
+    <label>Find Exact Text<input id="zipOld" type="text" placeholder="Text to find across all PDFs" /></label>
+    <label>Replace With (leave blank to delete)<input id="zipNew" type="text" placeholder="Replacement text" /></label>
+    <button class="primary" style="margin-top:10px;" onclick="runZipSingle()">Process &amp; Download ZIP</button>
+    <hr style="border:0;border-top:1px solid var(--border);margin:16px 0;" />
+    <h4>Option B: Bulk Rules via Excel (.xlsx)</h4>
+    <div class="row">
+      <button onclick="downloadBulkTemplate()">📥 Download Template</button>
+      <button class="primary" onclick="document.getElementById('zipExcelFile').click()">📤 Upload Filled Excel &amp; Run</button>
+      <input id="zipExcelFile" type="file" accept=".xlsx" class="hidden" onchange="runZipExcel(this.files[0])" />
+    </div>
+    <div style="margin-top:16px;"><button onclick="resetApp()">Start Over</button></div>
+  </div>
+
+  <!-- Main PDF Editor Workspace -->
+  <div id="workspace" class="workspace hidden">
+    <div class="card">
+      <div class="tabs">
+        <button class="tab-btn active" onclick="switchTab('replace', this)">✏️ Replace</button>
+        <button class="tab-btn" onclick="switchTab('table', this)">📊 Tables</button>
+        <button class="tab-btn" onclick="switchTab('bulk', this)">📑 Bulk</button>
+        <button class="tab-btn" onclick="switchTab('redact', this)">⬛ Blackout</button>
+        <button class="tab-btn" onclick="switchTab('sign', this)">✍️ Sign</button>
+        <button class="tab-btn" onclick="switchTab('organize', this)">🗂️ Pages</button>
+      </div>
+
+      <!-- Tab: Replace Text -->
+      <div id="tab-replace" class="tab-pane">
+        <label>Find Exact Text<input id="repOld" type="text" placeholder="Exact word or phrase" /></label>
+        <div class="row"><button onclick="doFindMatches()">🔍 Check Matches</button></div>
+        <div id="matchSummary" class="hint"></div>
+        <label>Page Scope (blank = all pages)<input id="repPage" type="number" min="1" placeholder="All pages" /></label>
+        <label>Replace With (leave blank to delete)<input id="repNew" type="text" placeholder="New text" /></label>
+        <div class="row">
+          <button class="primary" onclick="doReplace(false)">Replace Text</button>
+          <button class="danger" onclick="doReplace(true)">Delete Text</button>
+        </div>
+      </div>
+
+      <!-- Tab: Table Cell Editor -->
+      <div id="tab-table" class="tab-pane hidden">
+        <div class="row" style="margin-top:0;">
+          <button onclick="loadTables()">🔄 Scan Tables</button>
+          <select id="tblSelect" onchange="renderSelectedTable()" style="margin-top:0;"></select>
+        </div>
+        <div id="tblGridContainer" class="tbl-wrap hidden"></div>
+        <div class="row">
+          <label style="margin-top:0;">Row<input id="tblRow" type="number" min="1" /></label>
+          <label style="margin-top:0;">Col<input id="tblCol" type="number" min="1" /></label>
+        </div>
+        <label>New Cell Value (blank to clear)<input id="tblVal" type="text" placeholder="Click any cell above or enter Row/Col" /></label>
+        <button class="primary" style="margin-top:10px;width:100%;" onclick="doUpdateCell()">Update Table Cell</button>
+      </div>
+
+      <!-- Tab: Bulk Excel -->
+      <div id="tab-bulk" class="tab-pane hidden">
+        <p class="hint">Download the 3-column Excel template (<code>Find_Text</code>, <code>Replace_With</code>, <code>Page_Number</code>), fill your rules, and upload it back.</p>
+        <button style="width:100%;margin-top:8px;" onclick="downloadBulkTemplate()">📥 Download Excel Template</button>
+        <label>Upload Filled .xlsx<input id="bulkExcelInput" type="file" accept=".xlsx" /></label>
+        <button class="primary" style="width:100%;margin-top:10px;" onclick="doBulkExcel()">Apply Bulk Replacements</button>
+      </div>
+
+      <!-- Tab: Permanent Blackout -->
+      <div id="tab-redact" class="tab-pane hidden">
+        <p class="hint">Irreversibly strips underlying text &amp; image pixels with solid black boxes.</p>
+        <label>Exact Word / Number to Black Out<input id="redactText" type="text" placeholder="e.g. PAN / Aadhaar / Account No." /></label>
+        <button class="danger" style="width:100%;margin-top:8px;" onclick="doRedact('exact')">⬛ Black Out Exact Text</button>
+        <div class="row">
+          <button class="danger" onclick="doRedact('phones')">📱 All Phones</button>
+          <button class="danger" onclick="doRedact('emails')">📧 All Emails</button>
+        </div>
+      </div>
+
+      <!-- Tab: Signature / Stamp -->
+      <div id="tab-sign" class="tab-pane hidden">
+        <p class="hint">White paper backgrounds are automatically removed into crisp transparent PNGs.</p>
+        <label>Signature / Stamp Image<input id="sigFile" type="file" accept=".png,.jpg,.jpeg,.webp" /></label>
+        <label>Placement Mode
+          <select id="sigMode" onchange="onSigModeChange()">
+            <option value="coords">📍 Click / Tap on Preview (Exact Position)</option>
+            <option value="br_last">↘️ Bottom Right (Last Page)</option>
+            <option value="bl_last">↙️ Bottom Left (Last Page)</option>
+            <option value="br_p1">↘️ Bottom Right (Page 1)</option>
+            <option value="anchor">🔤 Above Anchor Phrase</option>
+          </select>
+        </label>
+        <div id="sigAnchorWrap" class="hidden">
+          <label>Anchor Phrase<input id="sigAnchor" type="text" placeholder="e.g. Authorized Signatory" /></label>
+        </div>
+        <div id="sigSizeWrap">
+          <label>Signature Width (% of page): <span id="sigWidthLbl">22%</span>
+            <input id="sigWidth" type="range" min="10" max="45" value="22" oninput="document.getElementById('sigWidthLbl').textContent=this.value+'%'" />
+          </label>
+        </div>
+        <button id="sigActionBtn" class="primary" style="width:100%;margin-top:10px;" onclick="handleSigButton()">Enable Tap-to-Place on Preview</button>
+      </div>
+
+      <!-- Tab: Organize Pages -->
+      <div id="tab-organize" class="tab-pane hidden">
+        <label>Rotate Pages (e.g. <code>1</code>, <code>2-4</code>, <code>all</code>)<input id="orgRotPages" type="text" placeholder="1 or 2-3 or all" /></label>
+        <div class="row">
+          <select id="orgRotAngle" style="margin-top:0;">
+            <option value="90">90° Clockwise</option>
+            <option value="180">180°</option>
+            <option value="270">270° (90° CCW)</option>
+          </select>
+          <button class="primary" onclick="doRotate()">🔄 Rotate</button>
+        </div>
+        <hr style="border:0;border-top:1px solid var(--border);margin:14px 0;" />
+        <label>Delete Pages (e.g. <code>2, 4-5</code>)<input id="orgDelPages" type="text" placeholder="Pages to remove" /></label>
+        <button class="danger" style="width:100%;margin-top:6px;" onclick="doDeletePages()">🗑️ Delete Pages</button>
+        <label>Keep / Extract Only Pages (e.g. <code>1-3</code>)<input id="orgExtPages" type="text" placeholder="Pages to keep" /></label>
+        <button style="width:100%;margin-top:6px;" onclick="doExtractPages()">✂️ Extract Pages</button>
+        <hr style="border:0;border-top:1px solid var(--border);margin:14px 0;" />
+        <label>Append Second PDF<input id="orgMergeFile" type="file" accept=".pdf" /></label>
+        <label>Password (if second PDF is locked)<input id="orgMergePass" type="password" placeholder="Optional" /></label>
+        <button class="primary" style="width:100%;margin-top:8px;" onclick="doMergePdf()">➕ Merge PDF</button>
+      </div>
+    </div>
+
+    <!-- Live Preview Column -->
+    <div class="card preview-box">
+      <div class="preview-bar">
+        <strong id="docTitle">Document</strong>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <button onclick="changePage(-1)">◀ Prev</button>
+          <span id="pageIndicator">Page 1 / 1</span>
+          <button onclick="changePage(1)">Next ▶</button>
+        </div>
+      </div>
+      <div id="pickBanner" class="pick-banner hidden">
+        📍 Tap anywhere on the page preview below to place your signature there.
+      </div>
+      <div class="preview-wrap">
+        <img id="previewImg" alt="PDF Page Preview" onclick="onPreviewClick(event)" />
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- PIN Modal -->
+<div id="pinModal" class="modal-bg hidden">
+  <div class="modal">
+    <h3>🔑 Access PIN Required</h3>
+    <label>Enter PIN<input id="pinInput" type="password" placeholder="PIN" /></label>
+    <button class="primary" style="width:100%;margin-top:12px;" onclick="savePin()">Continue</button>
+  </div>
+</div>
+
+<!-- Encrypt Download Modal -->
+<div id="encryptModal" class="modal-bg hidden">
+  <div class="modal">
+    <h3>🔐 Download AES-256 Encrypted PDF</h3>
+    <label>Set Password (min 3 chars)<input id="encPass" type="password" placeholder="Password" /></label>
+    <div class="row">
+      <button class="primary" onclick="downloadEncryptedPdf()">Download</button>
+      <button onclick="document.getElementById('encryptModal').classList.add('hidden')">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<div id="statusBar" class="status-bar hidden"></div>
+
+<script>
+let state = { sid: null, totalPages: 1, currentPage: 1, pin: sessionStorage.getItem("pdf_pin") || "", pickSig: false, tablesFlat: [] };
+
+function showStatus(msg, type = "ok") {
+  const el = document.getElementById("statusBar");
+  el.textContent = msg;
+  el.className = "status-bar" + (type === "err" ? " err" : type === "busy" ? " busy" : "");
+  clearTimeout(window._stTimer);
+  if (type !== "busy") window._stTimer = setTimeout(() => el.classList.add("hidden"), 4500);
+}
+
+function authHeaders(extra = {}) {
+  const h = { ...extra };
+  if (state.pin) h["X-Access-Pin"] = state.pin;
+  return h;
+}
+
+async function apiFetch(url, opts = {}) {
+  opts.headers = authHeaders(opts.headers || {});
+  const res = await fetch(url, opts);
+  if (res.status === 401) {
+    document.getElementById("pinModal").classList.remove("hidden");
+    throw new Error("Access PIN required.");
+  }
+  if (!res.ok) {
+    let detail = res.statusText;
+    try { const j = await res.json(); detail = j.detail || detail; } catch {}
+    throw new Error(detail);
+  }
+  return res;
+}
+
+async function checkAuth() {
+  try {
+    const res = await fetch("/api/auth-status");
+    const data = await res.json();
+    if (data.pin_required && !state.pin) {
+      document.getElementById("pinModal").classList.remove("hidden");
+    }
+  } catch {}
+}
+checkAuth();
+
+function savePin() {
+  state.pin = document.getElementById("pinInput").value.trim();
+  sessionStorage.setItem("pdf_pin", state.pin);
+  document.getElementById("pinModal").classList.add("hidden");
+  showStatus("PIN saved.");
+}
+
+function dragOver(e) { e.preventDefault(); document.getElementById("uploadScreen").classList.add("drag"); }
+function dragLeave(e) { document.getElementById("uploadScreen").classList.remove("drag"); }
+function dropFiles(e) { e.preventDefault(); dragLeave(e); uploadSelected(e.dataTransfer.files); }
+
+function hideAllScreens() {
+  ["uploadScreen", "unlockPanel", "ocrPanel", "zipPanel", "workspace", "topActions"].forEach(id => {
+    document.getElementById(id).classList.add("hidden");
+  });
+}
+
+function resetApp() {
+  state.sid = null; state.pickSig = false;
+  document.getElementById("fileInput").value = "";
+  hideAllScreens();
+  document.getElementById("uploadScreen").classList.remove("hidden");
+}
+
+function applySessionState(data) {
+  state.sid = data.session_id;
+  state.totalPages = data.total_pages || 1;
+  if (data.modified_pages && data.modified_pages.length > 0) {
+    state.currentPage = Math.min(data.modified_pages[0], state.totalPages);
+  } else {
+    state.currentPage = Math.min(state.currentPage, state.totalPages);
+  }
+  hideAllScreens();
+
+  if (data.mode === "zip") {
+    document.getElementById("zipPanel").classList.remove("hidden");
+    document.getElementById("zipFileName").textContent = data.filename;
+    const list = document.getElementById("zipFileList");
+    list.innerHTML = "";
+    (data.zip_files || []).forEach(fn => {
+      const s = document.createElement("span"); s.className = "pill"; s.textContent = fn; list.appendChild(s);
+    });
+    return;
+  }
+
+  if (data.status === "locked") {
+    document.getElementById("unlockPanel").classList.remove("hidden");
+    document.getElementById("lockedFileName").textContent = data.filename;
+    return;
+  }
+
+  if (data.status === "needs_ocr") {
+    document.getElementById("ocrPanel").classList.remove("hidden");
+    return;
+  }
+
+  document.getElementById("workspace").classList.remove("hidden");
+  document.getElementById("topActions").classList.remove("hidden");
+  document.getElementById("docTitle").textContent = data.filename;
+  document.getElementById("undoBtn").disabled = !data.can_undo;
+  refreshPreview();
+}
+
+function refreshPreview() {
+  if (!state.sid) return;
+  document.getElementById("pageIndicator").textContent = `Page ${state.currentPage} / ${state.totalPages}`;
+  const pinQ = state.pin ? `&pin=${encodeURIComponent(state.pin)}` : "";
+  document.getElementById("previewImg").src = `/api/preview/${state.sid}/${state.currentPage}?t=${Date.now()}${pinQ}`;
+}
+
+function changePage(delta) {
+  const next = state.currentPage + delta;
+  if (next >= 1 && next <= state.totalPages) {
+    state.currentPage = next;
+    refreshPreview();
+  }
+}
+
+async function uploadSelected(fileList) {
+  if (!fileList || !fileList.length) return;
+  const fd = new FormData();
+  for (const f of fileList) fd.append("files", f);
+  showStatus("Uploading & inspecting...", "busy");
+  try {
+    const res = await apiFetch("/api/upload", { method: "POST", body: fd });
+    const data = await res.json();
+    state.currentPage = 1;
+    applySessionState(data);
+    showStatus(data.summary || "Loaded.");
+  } catch (e) { showStatus(e.message, "err"); }
+}
+
+async function submitUnlock() {
+  const password = document.getElementById("unlockPass").value;
+  showStatus("Unlocking PDF...", "busy");
+  try {
+    const res = await apiFetch(`/api/unlock/${state.sid}`, {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ password })
+    });
+    const data = await res.json();
+    applySessionState(data);
+    showStatus(data.summary);
+  } catch (e) { showStatus(e.message, "err"); }
+}
+
+async function submitOcr(language) {
+  showStatus(language === "skip" ? "Opening document..." : `Running Tesseract OCR (${language})...`, "busy");
+  try {
+    const res = await apiFetch(`/api/ocr/${state.sid}`, {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ language })
+    });
+    const data = await res.json();
+    applySessionState(data);
+    showStatus(data.summary);
+  } catch (e) { showStatus(e.message, "err"); }
+}
+
+function switchTab(name, btn) {
+  document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+  document.querySelectorAll(".tab-pane").forEach(p => p.classList.add("hidden"));
+  btn.classList.add("active");
+  document.getElementById("tab-" + name).classList.remove("hidden");
+  setPickSigMode(false);
+  if (name === "table") loadTables();
+}
+
+async function doFindMatches() {
+  const text = document.getElementById("repOld").value;
+  if (!text) return showStatus("Enter text to search.", "err");
+  try {
+    const res = await apiFetch(`/api/find/${state.sid}`, {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ text })
+    });
+    const d = await res.json();
+    const pages = Object.entries(d.matches).map(([p, c]) => `Page ${p} (${c})`).join(", ");
+    document.getElementById("matchSummary").textContent = d.total_matches
+      ? `Found ${d.total_matches} match(es): ${pages}`
+      : "No matches found (check spelling/case).";
+  } catch (e) { showStatus(e.message, "err"); }
+}
+
+async function doReplace(isDelete) {
+  const old_text = document.getElementById("repOld").value;
+  const new_text = isDelete ? "" : document.getElementById("repNew").value;
+  const rawPage = document.getElementById("repPage").value.trim();
+  const target_page = rawPage ? parseInt(rawPage, 10) : null;
+  showStatus("Applying text edit...", "busy");
+  try {
+    const res = await apiFetch(`/api/replace/${state.sid}`, {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ old_text, new_text, target_page })
+    });
+    const data = await res.json();
+    applySessionState(data);
+    showStatus(data.summary);
+  } catch (e) { showStatus(e.message, "err"); }
+}
+
+async function loadTables() {
+  showStatus("Scanning tables...", "busy");
+  try {
+    const res = await apiFetch(`/api/tables/${state.sid}`);
+    const data = await res.json();
+    const sel = document.getElementById("tblSelect");
+    sel.innerHTML = "";
+    state.tablesFlat = [];
+    for (const [p, list] of Object.entries(data.tables_by_page || {})) {
+      list.forEach(t => {
+        state.tablesFlat.push({ page: parseInt(p, 10), ...t });
+        const opt = document.createElement("option");
+        opt.value = state.tablesFlat.length - 1;
+        opt.textContent = `Page ${p} — Table ${t.index} (${t.rows}×${t.cols})`;
+        sel.appendChild(opt);
+      });
+    }
+    if (!state.tablesFlat.length) {
+      document.getElementById("tblGridContainer").classList.add("hidden");
+      showStatus("No structured tables detected in this PDF.", "err");
+      return;
+    }
+    renderSelectedTable();
+    showStatus(`Found ${state.tablesFlat.length} table(s). Tap any cell to edit.`);
+  } catch (e) { showStatus(e.message, "err"); }
+}
+
+function renderSelectedTable() {
+  const idx = parseInt(document.getElementById("tblSelect").value, 10);
+  const t = state.tablesFlat[idx];
+  const box = document.getElementById("tblGridContainer");
+  if (!t) { box.classList.add("hidden"); return; }
+  state.currentPage = t.page;
+  refreshPreview();
+  const tbl = document.createElement("table");
+  tbl.className = "grid";
+  t.data.forEach((row, rIdx) => {
+    const tr = document.createElement("tr");
+    row.forEach((cellVal, cIdx) => {
+      const td = document.createElement("td");
+      td.textContent = cellVal || "·";
+      td.onclick = () => {
+        box.querySelectorAll("td.selected").forEach(el => el.classList.remove("selected"));
+        td.classList.add("selected");
+        document.getElementById("tblRow").value = rIdx + 1;
+        document.getElementById("tblCol").value = cIdx + 1;
+        document.getElementById("tblVal").value = cellVal;
+      };
+      tr.appendChild(td);
+    });
+    tbl.appendChild(tr);
+  });
+  box.innerHTML = "";
+  box.appendChild(tbl);
+  box.classList.remove("hidden");
+}
+
+async function doUpdateCell() {
+  const idx = parseInt(document.getElementById("tblSelect").value, 10);
+  const t = state.tablesFlat[idx];
+  if (!t) return showStatus("No table selected.", "err");
+  const row_num = parseInt(document.getElementById("tblRow").value, 10);
+  const col_num = parseInt(document.getElementById("tblCol").value, 10);
+  const new_value = document.getElementById("tblVal").value;
+  showStatus("Updating cell...", "busy");
+  try {
+    const res = await apiFetch(`/api/table-cell/${state.sid}`, {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ page_num: t.page, table_index: t.index, row_num, col_num, new_value })
+    });
+    const data = await res.json();
+    applySessionState(data);
+    showStatus(data.summary);
+    loadTables();
+  } catch (e) { showStatus(e.message, "err"); }
+}
+
+async function downloadBlobResponse(res, fallbackName) {
+  const blob = await res.blob();
+  const cd = res.headers.get("content-disposition") || "";
+  const m = cd.match(/filename="?([^"]+)"?/i);
+  const fname = m ? m[1] : fallbackName;
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = fname;
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+
+async function downloadBulkTemplate() {
+  try {
+    const res = await apiFetch("/api/bulk-template");
+    await downloadBlobResponse(res, "Bulk_Replace_Template.xlsx");
+  } catch (e) { showStatus(e.message, "err"); }
+}
+
+async function doBulkExcel() {
+  const file = document.getElementById("bulkExcelInput").files[0];
+  if (!file) return showStatus("Choose a filled .xlsx file first.", "err");
+  const fd = new FormData(); fd.append("file", file);
+  showStatus("Running bulk Excel replacements...", "busy");
+  try {
+    const res = await apiFetch(`/api/bulk-excel/${state.sid}`, { method: "POST", body: fd });
+    const data = await res.json();
+    applySessionState(data);
+    showStatus(data.summary);
+  } catch (e) { showStatus(e.message, "err"); }
+}
+
+async function doRedact(mode) {
+  const target_text = document.getElementById("redactText").value;
+  showStatus("Applying permanent blackout...", "busy");
+  try {
+    const res = await apiFetch(`/api/redact/${state.sid}`, {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ mode, target_text })
+    });
+    const data = await res.json();
+    applySessionState(data);
+    showStatus(data.summary);
+  } catch (e) { showStatus(e.message, "err"); }
+}
+
+function onSigModeChange() {
+  const mode = document.getElementById("sigMode").value;
+  document.getElementById("sigAnchorWrap").classList.toggle("hidden", mode !== "anchor");
+  document.getElementById("sigSizeWrap").classList.toggle("hidden", mode !== "coords");
+  document.getElementById("sigActionBtn").textContent = mode === "coords"
+    ? "Enable Tap-to-Place on Preview"
+    : "Place Signature Now";
+  setPickSigMode(false);
+}
+
+function setPickSigMode(on) {
+  state.pickSig = on;
+  document.getElementById("previewImg").classList.toggle("pick-mode", on);
+  document.getElementById("pickBanner").classList.toggle("hidden", !on);
+}
+
+function handleSigButton() {
+  const file = document.getElementById("sigFile").files[0];
+  if (!file) return showStatus("Choose a signature/stamp image first.", "err");
+  const mode = document.getElementById("sigMode").value;
+  if (mode === "coords") {
+    setPickSigMode(true);
+    showStatus("Now tap anywhere on the page preview to drop your signature.");
+  } else {
+    sendSignatureRequest(mode, null, null);
+  }
+}
+
+function onPreviewClick(e) {
+  if (!state.pickSig) return;
+  const img = e.target;
+  const rect = img.getBoundingClientRect();
+  const x_pct = (e.clientX - rect.left) / rect.width;
+  const y_pct = (e.clientY - rect.top) / rect.height;
+  setPickSigMode(false);
+  sendSignatureRequest("coords", x_pct, y_pct);
+}
+
+async function sendSignatureRequest(mode, x_pct, y_pct) {
+  const file = document.getElementById("sigFile").files[0];
+  const fd = new FormData();
+  fd.append("image", file);
+  fd.append("placement_mode", mode);
+  fd.append("anchor_text", document.getElementById("sigAnchor").value);
+  fd.append("page_num", String(state.currentPage));
+  fd.append("width_pct", String(parseInt(document.getElementById("sigWidth").value, 10) / 100));
+  if (x_pct !== null && y_pct !== null) {
+    fd.append("x_pct", String(x_pct));
+    fd.append("y_pct", String(y_pct));
+  }
+  showStatus("Removing background & placing signature...", "busy");
+  try {
+    const res = await apiFetch(`/api/signature/${state.sid}`, { method: "POST", body: fd });
+    const data = await res.json();
+    applySessionState(data);
+    showStatus(data.summary);
+  } catch (e) { showStatus(e.message, "err"); }
+}
+
+async function doRotate() {
+  const pages = document.getElementById("orgRotPages").value.trim() || String(state.currentPage);
+  const angle = parseInt(document.getElementById("orgRotAngle").value, 10);
+  try {
+    const res = await apiFetch(`/api/organize/${state.sid}/rotate`, {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ pages, angle })
+    });
+    const data = await res.json();
+    applySessionState(data);
+    showStatus(data.summary);
+  } catch (e) { showStatus(e.message, "err"); }
+}
+
+async function doDeletePages() {
+  const pages = document.getElementById("orgDelPages").value.trim();
+  if (!pages) return showStatus("Enter page number(s) to delete.", "err");
+  try {
+    const res = await apiFetch(`/api/organize/${state.sid}/delete`, {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ pages })
+    });
+    const data = await res.json();
+    applySessionState(data);
+    showStatus(data.summary);
+  } catch (e) { showStatus(e.message, "err"); }
+}
+
+async function doExtractPages() {
+  const pages = document.getElementById("orgExtPages").value.trim();
+  if (!pages) return showStatus("Enter page number(s) to keep.", "err");
+  try {
+    const res = await apiFetch(`/api/organize/${state.sid}/extract`, {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ pages })
+    });
+    const data = await res.json();
+    applySessionState(data);
+    showStatus(data.summary);
+  } catch (e) { showStatus(e.message, "err"); }
+}
+
+async function doMergePdf() {
+  const file = document.getElementById("orgMergeFile").files[0];
+  if (!file) return showStatus("Choose a second PDF to merge.", "err");
+  const fd = new FormData();
+  fd.append("file", file);
+  fd.append("password", document.getElementById("orgMergePass").value);
+  showStatus("Merging PDFs...", "busy");
+  try {
+    const res = await apiFetch(`/api/organize/${state.sid}/merge`, { method: "POST", body: fd });
+    const data = await res.json();
+    applySessionState(data);
+    showStatus(data.summary);
+  } catch (e) { showStatus(e.message, "err"); }
+}
+
+async function doUndo() {
+  try {
+    const res = await apiFetch(`/api/undo/${state.sid}`, { method: "POST" });
+    const data = await res.json();
+    applySessionState(data);
+    showStatus(data.summary);
+  } catch (e) { showStatus(e.message, "err"); }
+}
+
+async function downloadExport(fmt) {
+  showStatus(`Preparing ${fmt.toUpperCase()} export...`, "busy");
+  try {
+    const res = await apiFetch(`/api/export/${state.sid}/${fmt}`);
+    await downloadBlobResponse(res, `document.${fmt}`);
+    showStatus(`Downloaded ${fmt.toUpperCase()}.`);
+  } catch (e) { showStatus(e.message, "err"); }
+}
+
+function openEncryptModal() {
+  document.getElementById("encPass").value = "";
+  document.getElementById("encryptModal").classList.remove("hidden");
+}
+
+async function downloadEncryptedPdf() {
+  const password = document.getElementById("encPass").value;
+  document.getElementById("encryptModal").classList.add("hidden");
+  showStatus("Encrypting PDF (AES-256)...", "busy");
+  try {
+    const res = await apiFetch(`/api/export/${state.sid}/pdf-encrypted`, {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ password })
+    });
+    await downloadBlobResponse(res, "protected.pdf");
+    showStatus("Encrypted PDF downloaded.");
+  } catch (e) { showStatus(e.message, "err"); }
+}
+
+async function runZipSingle() {
+  const old_text = document.getElementById("zipOld").value;
+  const new_text = document.getElementById("zipNew").value;
+  if (!old_text) return showStatus("Enter text to find.", "err");
+  const fd = new FormData(); fd.append("old_text", old_text); fd.append("new_text", new_text);
+  showStatus("Processing all PDFs in ZIP...", "busy");
+  try {
+    const res = await apiFetch(`/api/zip/${state.sid}/run`, { method: "POST", body: fd });
+    await downloadBlobResponse(res, "edited_batch.zip");
+    showStatus("Batch ZIP downloaded!");
+  } catch (e) { showStatus(e.message, "err"); }
+}
+
+async function runZipExcel(file) {
+  if (!file) return;
+  const fd = new FormData(); fd.append("excel", file);
+  showStatus("Applying Excel rules across ZIP...", "busy");
+  try {
+    const res = await apiFetch(`/api/zip/${state.sid}/run`, { method: "POST", body: fd });
+    await downloadBlobResponse(res, "edited_batch.zip");
+    showStatus("Batch ZIP downloaded!");
+  } catch (e) { showStatus(e.message, "err"); }
+}
+</script>
+</body>
+</html>
