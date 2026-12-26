@@ -1,0 +1,2239 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+<title>Local PDF Studio</title>
+<style>
+  :root {
+    --bg: #090d16;
+    --bg-elev: #111827;
+    --bg-card: #151e30;
+    --bg-input: #0c1220;
+    --bg-hover: #1e293b;
+    --border: #24324a;
+    --border-strong: #334866;
+    --text: #f1f5f9;
+    --text-soft: #94a3b8;
+    --accent: #38bdf8;
+    --accent-2: #6366f1;
+    --accent-bg: rgba(56, 189, 248, 0.14);
+    --danger: #ef4444;
+    --danger-bg: rgba(239, 68, 68, 0.14);
+    --ok: #22c55e;
+    --ok-bg: rgba(34, 197, 94, 0.14);
+    --warn: #f59e0b;
+    --warn-bg: rgba(245, 158, 11, 0.16);
+    --shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+    --radius: 12px;
+    --radius-sm: 8px;
+  }
+
+  [data-theme="light"] {
+    --bg: #f1f5f9;
+    --bg-elev: #ffffff;
+    --bg-card: #ffffff;
+    --bg-input: #f8fafc;
+    --bg-hover: #f1f5f9;
+    --border: #e2e8f0;
+    --border-strong: #cbd5e1;
+    --text: #0f172a;
+    --text-soft: #64748b;
+    --accent: #0284c7;
+    --accent-2: #4f46e5;
+    --accent-bg: rgba(2, 132, 199, 0.10);
+    --danger: #dc2626;
+    --danger-bg: rgba(220, 38, 38, 0.10);
+    --ok: #16a34a;
+    --ok-bg: rgba(22, 163, 74, 0.10);
+    --warn: #d97706;
+    --warn-bg: rgba(217, 119, 6, 0.12);
+    --shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
+  }
+
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: var(--bg); color: var(--text); font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; min-height: 100vh; }
+  .hidden { display: none !important; }
+  svg { width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; }
+
+  /* Header */
+  header {
+    position: sticky; top: 0; z-index: 40;
+    display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+    padding: 10px 16px; background: var(--bg-elev); border-bottom: 1px solid var(--border);
+    backdrop-filter: blur(12px);
+  }
+  .brand { display: flex; align-items: center; gap: 10px; }
+  .brand-logo {
+    width: 34px; height: 34px; border-radius: 10px;
+    background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    display: grid; place-items: center; color: #fff; box-shadow: 0 4px 14px rgba(56, 189, 248, 0.35);
+  }
+  .brand-logo svg { width: 19px; height: 19px; }
+  .brand-title { font-weight: 700; font-size: 1rem; letter-spacing: -0.01em; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .pill-badge {
+    font-size: 0.72rem; font-weight: 600; padding: 2px 8px; border-radius: 999px;
+    background: var(--accent-bg); color: var(--accent); border: 1px solid rgba(56, 189, 248, 0.25);
+  }
+  .top-actions { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+
+  /* Buttons & Inputs */
+  button, .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    background: var(--bg-card); color: var(--text); border: 1px solid var(--border);
+    padding: 7px 12px; border-radius: var(--radius-sm); cursor: pointer;
+    font-size: 0.83rem; font-weight: 500; transition: all 0.15s ease; white-space: nowrap;
+  }
+  button:hover:not(:disabled) { border-color: var(--accent); background: var(--bg-hover); }
+  button:disabled { opacity: 0.42; cursor: not-allowed; }
+  button.primary {
+    background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    border-color: transparent; color: #fff; font-weight: 600;
+  }
+  button.primary:hover:not(:disabled) { filter: brightness(1.08); }
+  button.danger { background: var(--danger-bg); border-color: var(--danger); color: var(--danger); }
+  button.danger:hover:not(:disabled) { background: var(--danger); color: #fff; }
+  button.ok-btn { background: var(--ok-bg); border-color: var(--ok); color: var(--ok); }
+  button.ok-btn:hover:not(:disabled) { background: var(--ok); color: #fff; }
+  button.active-toggle { background: var(--accent-bg); border-color: var(--accent); color: var(--accent); }
+  button.icon-only { padding: 7px 8px; }
+
+  input[type="text"], input[type="number"], input[type="password"], input[type="file"], select, textarea {
+    width: 100%; background: var(--bg-input); color: var(--text);
+    border: 1px solid var(--border); padding: 8px 10px; border-radius: var(--radius-sm);
+    font-size: 0.86rem; margin-top: 4px; outline: none; font-family: inherit;
+  }
+  input:focus, select:focus, textarea:focus { border-color: var(--accent); }
+  input[type="range"] { width: 100%; accent-color: var(--accent); margin-top: 6px; }
+  input[type="color"] { width: 42px; height: 34px; padding: 2px; border-radius: 6px; border: 1px solid var(--border); background: var(--bg-input); cursor: pointer; }
+  label { display: block; font-size: 0.78rem; font-weight: 500; color: var(--text-soft); margin-top: 10px; }
+  .check-row { display: flex; align-items: center; gap: 8px; margin-top: 10px; font-size: 0.83rem; color: var(--text); cursor: pointer; }
+  .check-row input { width: auto; margin: 0; accent-color: var(--accent); }
+  .row { display: flex; gap: 8px; margin-top: 10px; align-items: center; }
+  .row > * { flex: 1; }
+  .hint { font-size: 0.77rem; color: var(--text-soft); line-height: 1.45; margin: 6px 0 0; }
+  .divider { border: 0; border-top: 1px solid var(--border); margin: 14px 0; }
+
+  /* Export Dropdown */
+  .dropdown { position: relative; }
+  .dropdown-menu {
+    position: absolute; right: 0; top: calc(100% + 6px); min-width: 230px; z-index: 60;
+    background: var(--bg-elev); border: 1px solid var(--border-strong); border-radius: var(--radius);
+    padding: 6px; box-shadow: var(--shadow);
+  }
+  .dropdown-menu button {
+    width: 100%; justify-content: flex-start; border: 0; background: transparent;
+    padding: 8px 10px; font-size: 0.83rem; border-radius: 7px;
+  }
+  .dropdown-menu button:hover { background: var(--bg-hover); }
+  .dropdown-sep { height: 1px; background: var(--border); margin: 5px 4px; }
+
+  /* Landing / Hero */
+  .landing { max-width: 960px; margin: 28px auto; padding: 0 16px 40px; }
+  .hero-text { text-align: center; margin-bottom: 24px; }
+  .hero-text h2 {
+    margin: 0 0 8px; font-size: clamp(1.45rem, 3vw, 2.1rem); font-weight: 800; letter-spacing: -0.02em;
+    background: linear-gradient(135deg, var(--text), var(--accent)); -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  }
+  .hero-text p { margin: 0 auto; max-width: 580px; color: var(--text-soft); font-size: 0.94rem; line-height: 1.5; }
+  .upload-zone {
+    max-width: 620px; margin: 0 auto 28px; text-align: center; padding: 38px 22px;
+    border: 2px dashed var(--border-strong); border-radius: 18px;
+    background: radial-gradient(circle at top, var(--accent-bg), var(--bg-card) 68%);
+    transition: all 0.2s ease; cursor: pointer;
+  }
+  .upload-zone:hover, .upload-zone.drag { border-color: var(--accent); transform: translateY(-2px); box-shadow: var(--shadow); }
+  .upload-icon-wrap {
+    width: 56px; height: 56px; border-radius: 16px; margin: 0 auto 14px;
+    background: var(--accent-bg); color: var(--accent); display: grid; place-items: center;
+  }
+  .upload-icon-wrap svg { width: 28px; height: 28px; }
+  .feature-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+  .feat-card {
+    background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 14px; display: flex; gap: 12px; align-items: flex-start;
+  }
+  .feat-ico {
+    width: 34px; height: 34px; border-radius: 9px; background: var(--accent-bg); color: var(--accent);
+    display: grid; place-items: center; flex-shrink: 0;
+  }
+  .feat-card h4 { margin: 0 0 3px; font-size: 0.88rem; }
+  .feat-card p { margin: 0; font-size: 0.77rem; color: var(--text-soft); line-height: 1.4; }
+
+  /* Simple Centered Panels (Unlock, OCR, ZIP) */
+  .center-card {
+    max-width: 500px; margin: 36px auto; background: var(--bg-card);
+    border: 1px solid var(--border); border-radius: 16px; padding: 22px; box-shadow: var(--shadow);
+  }
+  .center-card h3 { margin: 0 0 6px; display: flex; align-items: center; gap: 8px; }
+
+  /* 3-Pane Studio Workspace */
+  .studio {
+    display: grid; grid-template-columns: 152px 1fr 380px; gap: 12px;
+    padding: 12px; max-width: 1560px; margin: 0 auto; align-items: start;
+  }
+  @media (max-width: 1120px) {
+    .studio { grid-template-columns: 1fr 350px; }
+    .thumb-rail { grid-column: 1 / -1; display: flex; flex-direction: row; overflow-x: auto; max-height: none; gap: 8px; padding: 8px; }
+    .thumb-card { min-width: 96px; max-width: 96px; }
+  }
+  @media (max-width: 820px) {
+    .studio { grid-template-columns: 1fr; padding: 8px; gap: 10px; }
+    .inspector-card { order: 3; }
+    .canvas-card { order: 2; }
+    .thumb-rail { order: 1; }
+  }
+
+  .panel {
+    background: var(--bg-card); border: 1px solid var(--border);
+    border-radius: var(--radius); box-shadow: var(--shadow);
+  }
+
+  /* Left Thumbnail Rail */
+  .thumb-rail {
+    padding: 10px; max-height: calc(100vh - 86px); overflow-y: auto;
+    display: flex; flex-direction: column; gap: 10px;
+  }
+  .thumb-rail-title { font-size: 0.74rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-soft); padding: 2px 4px; }
+  .thumb-card {
+    border: 2px solid var(--border); border-radius: 9px; padding: 5px; background: var(--bg-input);
+    cursor: pointer; transition: all 0.15s ease; text-align: center;
+  }
+  .thumb-card:hover { border-color: var(--border-strong); }
+  .thumb-card.active { border-color: var(--accent); background: var(--accent-bg); }
+  .thumb-card img { width: 100%; height: auto; display: block; border-radius: 5px; background: #fff; }
+  .thumb-foot { display: flex; align-items: center; justify-content: space-between; margin-top: 5px; font-size: 0.72rem; color: var(--text-soft); }
+  .thumb-arrows { display: flex; gap: 3px; }
+  .thumb-arrows button { padding: 2px 5px; font-size: 0.68rem; border-radius: 5px; }
+
+  /* Center Interactive Canvas */
+  .canvas-card { padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+  .canvas-bar {
+    display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;
+    padding-bottom: 10px; border-bottom: 1px solid var(--border);
+  }
+  .canvas-group { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .page-pill { font-size: 0.82rem; font-weight: 600; padding: 4px 10px; border-radius: 7px; background: var(--bg-input); border: 1px solid var(--border); }
+  .mode-banner {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+    padding: 9px 12px; border-radius: var(--radius-sm);
+    background: var(--warn-bg); border: 1px solid var(--warn); color: var(--text); font-size: 0.82rem;
+  }
+  .viewport {
+    width: 100%; overflow: auto; max-height: calc(100vh - 185px); min-height: 360px;
+    background: var(--bg-input); border: 1px solid var(--border); border-radius: 10px;
+    padding: 16px; display: flex; justify-content: center; align-items: flex-start;
+  }
+  .stage {
+    position: relative; display: inline-block; user-select: none; -webkit-user-select: none;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45); border-radius: 4px; overflow: hidden; background: #fff;
+  }
+  #previewImg { display: block; max-width: 100%; height: auto; pointer-events: none; }
+  .overlay-layer {
+    position: absolute; inset: 0; z-index: 5; pointer-events: none;
+  }
+  .overlay-layer.interactive { pointer-events: auto; cursor: crosshair; touch-action: none; }
+  .drawn-box {
+    position: absolute; border: 2px solid #ef4444; background: rgba(0, 0, 0, 0.65);
+    pointer-events: none;
+  }
+  .drawn-box.highlight-box { border-color: #eab308; background: rgba(250, 204, 21, 0.35); }
+  .drawn-box.note-box { border-color: #38bdf8; background: rgba(56, 189, 248, 0.25); }
+  .drawn-box.text-box { border-color: #6366f1; background: rgba(99, 102, 241, 0.18); }
+
+  /* Right Tool Inspector */
+  .inspector-card { padding: 12px; }
+  .tool-tabs {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; margin-bottom: 12px;
+  }
+  .tool-tab {
+    flex-direction: column; gap: 3px; padding: 8px 4px; font-size: 0.72rem; font-weight: 600;
+    border-radius: 9px; background: var(--bg-input); color: var(--text-soft);
+  }
+  .tool-tab svg { width: 15px; height: 15px; }
+  .tool-tab.active {
+    background: var(--accent-bg); border-color: var(--accent); color: var(--accent);
+  }
+  .tab-pane { animation: fadeIn 0.15s ease; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(2px); } to { opacity: 1; transform: none; } }
+  .sec-title { font-size: 0.82rem; font-weight: 700; margin: 2px 0 8px; display: flex; align-items: center; gap: 6px; color: var(--text); }
+
+  /* Table Grid */
+  .tbl-wrap { max-height: 240px; overflow: auto; margin-top: 10px; border: 1px solid var(--border); border-radius: 8px; }
+  table.grid { width: 100%; border-collapse: collapse; font-size: 0.77rem; }
+  table.grid td { border: 1px solid var(--border); padding: 6px 7px; cursor: pointer; background: var(--bg-input); }
+  table.grid td:hover { background: var(--accent-bg); }
+  table.grid td.selected { background: var(--accent); color: #fff; font-weight: 600; }
+
+  /* Signature Pad */
+  .sig-pad-wrap {
+    margin-top: 8px; border: 1.5px dashed var(--border-strong); border-radius: 10px;
+    background: #ffffff; overflow: hidden; touch-action: none; position: relative;
+  }
+  #sigCanvas { display: block; width: 100%; height: 150px; cursor: crosshair; touch-action: none; }
+  .ink-dots { display: flex; gap: 8px; align-items: center; }
+  .ink-dot {
+    width: 24px; height: 24px; border-radius: 999px; border: 2px solid var(--border); cursor: pointer; padding: 0;
+  }
+  .ink-dot.active { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  /* Compress Cards */
+  .preset-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+  .preset-card {
+    text-align: left; flex-direction: column; align-items: flex-start; gap: 2px;
+    padding: 10px; background: var(--bg-input); border-radius: 10px; white-space: normal;
+  }
+  .preset-card strong { font-size: 0.82rem; }
+  .preset-card span { font-size: 0.71rem; color: var(--text-soft); }
+  .preset-card.active { border-color: var(--accent); background: var(--accent-bg); }
+  .savings-box {
+    margin-top: 12px; padding: 10px 12px; border-radius: 10px;
+    background: var(--ok-bg); border: 1px solid var(--ok); font-size: 0.82rem;
+  }
+
+  /* Quick Chips */
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .chip {
+    font-size: 0.72rem; padding: 4px 8px; border-radius: 999px;
+    background: var(--bg-input); border: 1px solid var(--border); cursor: pointer;
+  }
+  .chip:hover { border-color: var(--accent); color: var(--accent); }
+
+  /* Fuzzy match list */
+  .fuzzy-list { display: flex; flex-direction: column; gap: 5px; margin-top: 8px; max-height: 150px; overflow-y: auto; }
+  .fuzzy-item {
+    display: flex; justify-content: space-between; align-items: center; gap: 8px;
+    padding: 6px 8px; border-radius: 7px; background: var(--bg-input); border: 1px solid var(--border);
+    font-size: 0.76rem; cursor: pointer;
+  }
+  .fuzzy-item:hover { border-color: var(--accent); }
+
+  /* Forms list */
+  .form-list { display: flex; flex-direction: column; gap: 8px; max-height: 330px; overflow-y: auto; margin-top: 8px; padding-right: 2px; }
+  .form-item { background: var(--bg-input); border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; }
+  .form-item label { margin-top: 0; color: var(--text); font-size: 0.79rem; }
+
+  /* Modals & Toasts & Loader */
+  .modal-bg {
+    position: fixed; inset: 0; background: rgba(0, 0, 0, 0.68); backdrop-filter: blur(4px);
+    display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 100;
+  }
+  .modal {
+    background: var(--bg-elev); border: 1px solid var(--border-strong); border-radius: 14px;
+    padding: 20px; width: 100%; max-width: 440px; max-height: 82vh; overflow-y: auto; box-shadow: var(--shadow);
+  }
+  .modal h3 { margin: 0 0 10px; font-size: 1rem; display: flex; align-items: center; gap: 8px; }
+  .hist-item {
+    display: flex; justify-content: space-between; align-items: center; gap: 10px;
+    padding: 9px 10px; border-radius: 9px; border: 1px solid var(--border);
+    background: var(--bg-input); margin-top: 7px; font-size: 0.8rem;
+  }
+  .hist-item.current { border-color: var(--accent); background: var(--accent-bg); }
+
+  .toast {
+    position: fixed; bottom: 18px; right: 18px; max-width: 420px; z-index: 120;
+    padding: 11px 15px; border-radius: 10px; font-size: 0.84rem; font-weight: 500;
+    display: flex; align-items: center; gap: 9px; box-shadow: var(--shadow);
+    background: var(--bg-elev); border: 1px solid var(--ok); color: var(--text);
+  }
+  .toast.err { border-color: var(--danger); }
+  .toast.busy { border-color: var(--accent); }
+  .spinner {
+    width: 15px; height: 15px; border: 2px solid var(--border-strong); border-top-color: var(--accent);
+    border-radius: 50%; animation: spin 0.7s linear infinite; flex-shrink: 0;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .sub-tabs { display: flex; gap: 5px; background: var(--bg-input); padding: 4px; border-radius: 9px; border: 1px solid var(--border); margin-bottom: 10px; }
+  .sub-tabs button { flex: 1; border: 0; background: transparent; padding: 6px 8px; font-size: 0.77rem; }
+  .sub-tabs button.active { background: var(--bg-card); color: var(--accent); box-shadow: 0 1px 4px rgba(0,0,0,0.2); }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <div class="brand-logo">
+      <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+    </div>
+    <div class="brand-title">
+      <span>Local PDF Studio</span>
+      <span id="fileSizeBadge" class="pill-badge">100% Local</span>
+    </div>
+  </div>
+
+  <div class="top-actions">
+    <div id="workspaceActions" class="top-actions hidden">
+      <button id="undoBtn" onclick="doUndo()" disabled title="Undo last edit">
+        <svg viewBox="0 0 24 24"><path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/></svg>
+        <span>Undo</span>
+      </button>
+      <button onclick="openHistoryModal()" title="View Edit History">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+        <span id="histCountLbl">History</span>
+      </button>
+      <div class="dropdown">
+        <button class="primary" onclick="toggleExportMenu(event)">
+          <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          <span>Export</span>
+        </button>
+        <div id="exportMenu" class="dropdown-menu hidden">
+          <button onclick="downloadExport('pdf')">Download Edited PDF</button>
+          <button onclick="openEncryptModal()">Encrypted PDF (AES-256)</button>
+          <div class="dropdown-sep"></div>
+          <button onclick="downloadExport('docx')">Microsoft Word (.docx)</button>
+          <button onclick="downloadExport('xlsx')">Microsoft Excel (.xlsx)</button>
+          <button onclick="downloadExport('md')">Clean Markdown (.md)</button>
+          <button onclick="downloadExport('txt')">Plain Text (.txt)</button>
+          <div class="dropdown-sep"></div>
+          <button onclick="downloadExport('images-zip')">All Pages as PNG (.zip)</button>
+          <button onclick="downloadExport('split-zip')">Split Into Single PDFs (.zip)</button>
+          <button onclick="downloadExport('embedded-images-zip')">Extract Embedded Images (.zip)</button>
+        </div>
+      </div>
+      <button class="danger" onclick="resetApp()" title="Close current document">New File</button>
+    </div>
+
+    <button id="lockBtn" class="hidden" onclick="doLogout()" title="Lock Studio &amp; wipe open file">
+      <svg viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+      <span>Lock</span>
+    </button>
+    <button class="icon-only" onclick="toggleTheme()" title="Switch Light / Dark Theme" id="themeBtn">
+      <svg id="themeIcon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+    </button>
+  </div>
+</header>
+
+<div id="offlineBanner" class="mode-banner hidden" style="max-width:960px;margin:12px auto 0;border-radius:10px;">
+  <span><strong>Phone backend offline:</strong> Open Termux and run <code>startpdf</code> to bring Local PDF Studio online.</span>
+  <button class="primary" onclick="checkAuth(true)">Retry Connection</button>
+</div>
+
+<!-- Landing Screen -->
+<section id="uploadScreen" class="landing">
+  <div class="hero-text">
+    <h2>Complete PDF Studio — Private &amp; Zero-Cost</h2>
+    <p>Edit text &amp; tables, drag-to-blackout sensitive info, draw signatures, compress for KYC limits, fill forms, run English/Hindi OCR, and convert to Word, Excel, or Markdown.</p>
+  </div>
+
+  <div id="dropZone" class="upload-zone" onclick="document.getElementById('fileInput').click()" ondragover="dragOver(event)" ondragleave="dragLeave(event)" ondrop="dropFiles(event)">
+    <div class="upload-icon-wrap">
+      <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+    </div>
+    <h3 style="margin:0 0 6px;">Drop PDF, Photos, or ZIP Archive Here</h3>
+    <p class="hint" style="margin-bottom:16px;">Supports native PDFs, password-locked PDFs, scanned docs &amp; JPG/PNG photos (auto-OCR), and bulk .ZIP batches.</p>
+    <input id="fileInput" type="file" multiple accept=".pdf,.zip,.jpg,.jpeg,.png,.webp" class="hidden" onchange="uploadSelected(this.files)" />
+    <button class="primary" type="button" onclick="event.stopPropagation();document.getElementById('fileInput').click()">Choose File(s)</button>
+  </div>
+
+  <div class="feature-grid">
+    <div class="feat-card">
+      <div class="feat-ico"><svg viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg></div>
+      <div><h4>Smart Text &amp; Table Edit</h4><p>Font-matched text replacement, fuzzy OCR search, clickable table grids &amp; bulk Excel edits.</p></div>
+    </div>
+    <div class="feat-card">
+      <div class="feat-ico"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="9" y1="9" x2="15" y2="15"/><line x1="15" y1="9" x2="9" y2="15"/></svg></div>
+      <div><h4>Visual Blackout &amp; Markup</h4><p>Drag rectangles on any page to permanently redact text/pixels, plus highlights &amp; sticky notes.</p></div>
+    </div>
+    <div class="feat-card">
+      <div class="feat-ico"><svg viewBox="0 0 24 24"><path d="M20 20H7L3 16c-.8-.8-.8-2 0-2.8L13.4 2.8c.8-.8 2-.8 2.8 0L21 7.6c.8.8.8 2 0 2.8L12 19.4"/></svg></div>
+      <div><h4>Draw or Upload Signature</h4><p>Sign directly on screen with finger or mouse, or upload a stamp photo with auto background removal.</p></div>
+    </div>
+    <div class="feat-card">
+      <div class="feat-ico"><svg viewBox="0 0 24 24"><polyline points="4 14 10 14 10 20"/><polyline points="20 10 14 10 14 4"/><line x1="14" y1="10" x2="21" y2="3"/><line x1="3" y1="21" x2="10" y2="14"/></svg></div>
+      <div><h4>Smart Compressor &amp; Stamps</h4><p>Shrink heavy PDFs with live KB/MB savings, add diagonal watermarks, headers &amp; page numbers.</p></div>
+    </div>
+    <div class="feat-card">
+      <div class="feat-ico"><svg viewBox="0 0 24 24"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg></div>
+      <div><h4>Form Filler &amp; Metadata</h4><p>Auto-detect interactive PDF forms, fill &amp; flatten permanently, or scrub hidden document metadata.</p></div>
+    </div>
+    <div class="feat-card">
+      <div class="feat-ico"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg></div>
+      <div><h4>Visual Pages &amp; Exports</h4><p>Thumbnail rail reordering, merge/split, PNG extraction, AES-256 encryption, Word, Excel &amp; Markdown.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- Password Unlock Panel -->
+<div id="unlockPanel" class="center-card hidden">
+  <h3><svg viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg> Password-Protected PDF</h3>
+  <p class="hint">Enter the password to unlock <strong id="lockedFileName"></strong>.</p>
+  <label>PDF Password<input id="unlockPass" type="password" placeholder="Enter password" /></label>
+  <div class="row">
+    <button class="primary" onclick="submitUnlock()">Unlock PDF</button>
+    <button onclick="resetApp()">Cancel</button>
+  </div>
+</div>
+
+<!-- OCR Language Panel -->
+<div id="ocrPanel" class="center-card hidden">
+  <h3><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg> Scanned Document / Photos Detected</h3>
+  <p class="hint">Run local Tesseract OCR so you can search, replace text, and export cleanly to Word, Excel, or Markdown.</p>
+  <div class="row">
+    <button class="primary" onclick="submitOcr('eng')">English</button>
+    <button class="primary" onclick="submitOcr('hin')">Hindi</button>
+    <button class="primary" onclick="submitOcr('eng+hin')">Eng + Hindi</button>
+  </div>
+  <div class="row">
+    <button onclick="submitOcr('skip')">Skip OCR (Visual Redact / Sign / Compress Only)</button>
+  </div>
+</div>
+
+<!-- ZIP Batch Panel -->
+<div id="zipPanel" class="center-card hidden" style="max-width:600px;">
+  <h3><svg viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg> ZIP Batch Processor</h3>
+  <p class="hint">PDFs found inside <strong id="zipFileName"></strong>:</p>
+  <div id="zipFileList" class="chips"></div>
+  <hr class="divider" />
+  <div class="sec-title">Option A: Single Find &amp; Replace Rule</div>
+  <label>Find Exact Text<input id="zipOld" type="text" placeholder="Text to find across all PDFs" /></label>
+  <label>Replace With (blank to delete)<input id="zipNew" type="text" placeholder="Replacement text" /></label>
+  <button class="primary" style="margin-top:10px;width:100%;" onclick="runZipSingle()">Process All &amp; Download ZIP</button>
+  <hr class="divider" />
+  <div class="sec-title">Option B: Bulk Rules via Excel (.xlsx)</div>
+  <div class="row">
+    <button onclick="downloadBulkTemplate()">Download Template</button>
+    <button class="primary" onclick="document.getElementById('zipExcelFile').click()">Upload Excel &amp; Run</button>
+    <input id="zipExcelFile" type="file" accept=".xlsx" class="hidden" onchange="runZipExcel(this.files[0])" />
+  </div>
+  <div style="margin-top:14px;"><button onclick="resetApp()">Start Over</button></div>
+</div>
+
+<!-- Main 3-Pane Studio Workspace -->
+<main id="workspace" class="studio hidden">
+  <!-- Left Thumbnail Rail -->
+  <aside class="panel thumb-rail" id="thumbRail">
+    <div class="thumb-rail-title">Pages</div>
+    <div id="thumbList" style="display:contents;"></div>
+  </aside>
+
+  <!-- Center Interactive Canvas -->
+  <section class="panel canvas-card">
+    <div class="canvas-bar">
+      <div class="canvas-group">
+        <strong id="docTitle" style="font-size:0.9rem;max-width:210px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">Document</strong>
+      </div>
+      <div class="canvas-group">
+        <button onclick="changePage(-1)" title="Previous Page">Prev</button>
+        <span id="pageIndicator" class="page-pill">1 / 1</span>
+        <button onclick="changePage(1)" title="Next Page">Next</button>
+      </div>
+      <div class="canvas-group">
+        <button class="icon-only" onclick="setZoom(-15)" title="Zoom Out">-</button>
+        <button onclick="setZoom(0)" id="zoomLbl" title="Reset Zoom">Fit</button>
+        <button class="icon-only" onclick="setZoom(15)" title="Zoom In">+</button>
+        <button id="compareBtn" onclick="toggleCompareOriginal()" title="Compare Original vs Edited">Compare</button>
+      </div>
+    </div>
+
+    <div id="canvasModeBanner" class="mode-banner hidden">
+      <span id="canvasModeText">Interactive canvas active</span>
+      <div style="display:flex;gap:6px;">
+        <button id="clearBoxesBtn" class="hidden" onclick="clearDrawnBoxes()">Clear Boxes</button>
+        <button id="applyBoxesBtn" class="primary hidden" onclick="applyCanvasBoxes()">Apply</button>
+        <button onclick="exitCanvasMode()">Cancel</button>
+      </div>
+    </div>
+
+    <div class="viewport" id="viewport">
+      <div class="stage" id="canvasStage">
+        <img id="previewImg" alt="PDF Page Preview" />
+        <div id="overlayLayer" class="overlay-layer"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Right Tool Inspector -->
+  <aside class="panel inspector-card">
+    <div class="tool-tabs">
+      <button class="tool-tab active" onclick="switchTab('replace', this)">
+        <svg viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+        <span>Edit</span>
+      </button>
+      <button class="tool-tab" onclick="switchTab('table', this)">
+        <svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="3" y1="15" x2="21" y2="15"/><line x1="9" y1="3" x2="9" y2="21"/></svg>
+        <span>Tables</span>
+      </button>
+      <button class="tool-tab" onclick="switchTab('redact', this)">
+        <svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="9" y1="9" x2="15" y2="15"/><line x1="15" y1="9" x2="9" y2="15"/></svg>
+        <span>Redact</span>
+      </button>
+      <button class="tool-tab" onclick="switchTab('sign', this)">
+        <svg viewBox="0 0 24 24"><path d="M20 20H7L3 16c-.8-.8-.8-2 0-2.8L13.4 2.8c.8-.8 2-.8 2.8 0L21 7.6c.8.8.8 2 0 2.8L12 19.4"/></svg>
+        <span>Sign</span>
+      </button>
+      <button class="tool-tab" onclick="switchTab('compress', this)">
+        <svg viewBox="0 0 24 24"><polyline points="4 14 10 14 10 20"/><polyline points="20 10 14 10 14 4"/><line x1="14" y1="10" x2="21" y2="3"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
+        <span>Compress</span>
+      </button>
+      <button class="tool-tab" onclick="switchTab('stamp', this)">
+        <svg viewBox="0 0 24 24"><path d="M5 20h14"/><path d="M7 16h10l-1-6H8l-1 6z"/><path d="M10 10V6a2 2 0 1 1 4 0v4"/></svg>
+        <span>Stamp</span>
+      </button>
+      <button class="tool-tab" onclick="switchTab('forms', this)">
+        <svg viewBox="0 0 24 24"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+        <span>Forms</span>
+      </button>
+      <button class="tool-tab" onclick="switchTab('organize', this)">
+        <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+        <span>Pages</span>
+      </button>
+      <button class="tool-tab" onclick="switchTab('bulk', this)">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 0 1 0 4h-.09c-.66 0-1.25.4-1.51 1z"/></svg>
+        <span>Bulk/Meta</span>
+      </button>
+    </div>
+
+    <!-- Tab 1: Edit / Replace -->
+    <div id="tab-replace" class="tab-pane">
+      <div class="sec-title">Find &amp; Replace Text</div>
+      <label>Find Text<input id="repOld" type="text" placeholder="Word or phrase to locate" /></label>
+      <label class="check-row"><input id="fuzzyToggle" type="checkbox" /> Fuzzy Search (catch OCR typos)</label>
+      <div class="row"><button onclick="doFindMatches()">Search Document</button></div>
+      <div id="matchSummary" class="hint"></div>
+      <div id="fuzzyResults" class="fuzzy-list hidden"></div>
+      <label>Page Scope (blank = all pages)<input id="repPage" type="number" min="1" placeholder="All pages" /></label>
+      <label>Replace With (leave blank to delete)<input id="repNew" type="text" placeholder="Replacement text" /></label>
+      <div class="row">
+        <button class="primary" onclick="doReplace(false)">Replace Text</button>
+        <button class="danger" onclick="doReplace(true)">Delete Text</button>
+      </div>
+    </div>
+
+    <!-- Tab 2: Tables -->
+    <div id="tab-table" class="tab-pane hidden">
+      <div class="sec-title">Interactive Table Editor</div>
+      <div class="row" style="margin-top:0;">
+        <button onclick="loadTables()" style="flex:0 0 auto;">Scan</button>
+        <select id="tblSelect" onchange="renderSelectedTable()" style="margin-top:0;"></select>
+      </div>
+      <div id="tblGridContainer" class="tbl-wrap hidden"></div>
+      <div class="row">
+        <label style="margin-top:0;">Row<input id="tblRow" type="number" min="1" /></label>
+        <label style="margin-top:0;">Col<input id="tblCol" type="number" min="1" /></label>
+      </div>
+      <label>New Cell Value<input id="tblVal" type="text" placeholder="Click any cell above or enter Row/Col" /></label>
+      <button class="primary" style="margin-top:10px;width:100%;" onclick="doUpdateCell()">Update Cell</button>
+    </div>
+
+    <!-- Tab 3: Redact & Annotate -->
+    <div id="tab-redact" class="tab-pane hidden">
+      <div class="sec-title">Visual Drag-to-Blackout</div>
+      <p class="hint">Draw one or more boxes directly on the page preview with your finger or mouse to permanently wipe text &amp; image pixels.</p>
+      <button class="danger" style="width:100%;margin-top:8px;" onclick="startCanvasMode('redact')">Draw Blackout Boxes on Preview</button>
+
+      <hr class="divider" />
+      <div class="sec-title">Smart Pattern Blackout</div>
+      <label>Exact Word / ID Number<input id="redactText" type="text" placeholder="e.g. PAN / Aadhaar / Account No." /></label>
+      <button class="danger" style="width:100%;margin-top:8px;" onclick="doRedact('exact')">Black Out Exact Text</button>
+      <div class="row">
+        <button class="danger" onclick="doRedact('phones')">All Phones</button>
+        <button class="danger" onclick="doRedact('emails')">All Emails</button>
+      </div>
+
+      <hr class="divider" />
+      <div class="sec-title">Visual Annotations</div>
+      <label>Annotation Tool
+        <select id="annotKind" onchange="onAnnotKindChange()">
+          <option value="highlight">Highlight Area (Drag Box)</option>
+          <option value="note">Sticky Note Comment (Tap Page)</option>
+          <option value="text">Text Box Stamp (Drag Box)</option>
+        </select>
+      </label>
+      <div id="annotTextWrap" class="hidden">
+        <label>Note / Stamp Text<input id="annotText" type="text" placeholder="Type comment or text to place" /></label>
+      </div>
+      <div class="row">
+        <div style="flex:0 0 auto;">
+          <label style="margin-top:0;">Color</label>
+          <input id="annotColor" type="color" value="#facc15" />
+        </div>
+        <div id="annotSizeWrap" class="hidden">
+          <label style="margin-top:0;">Font Size<input id="annotSize" type="number" min="8" max="48" value="13" /></label>
+        </div>
+      </div>
+      <button class="primary" style="width:100%;margin-top:10px;" onclick="startAnnotateCanvas()">Draw / Place Annotation on Preview</button>
+    </div>
+
+    <!-- Tab 4: Signature -->
+    <div id="tab-sign" class="tab-pane hidden">
+      <div class="sec-title">Signature &amp; Stamp</div>
+      <div class="sub-tabs">
+        <button id="sigSubDraw" class="active" onclick="setSigSource('draw')">Draw Signature</button>
+        <button id="sigSubUpload" onclick="setSigSource('upload')">Upload Image</button>
+      </div>
+
+      <div id="sigDrawSection">
+        <div class="sig-pad-wrap">
+          <canvas id="sigCanvas"></canvas>
+        </div>
+        <div class="row" style="align-items:center;margin-top:8px;">
+          <div class="ink-dots" style="flex:0 0 auto;">
+            <button type="button" class="ink-dot active" style="background:#0f172a;" onclick="setSigInk('#0f172a', this)" title="Black Ink"></button>
+            <button type="button" class="ink-dot" style="background:#1d4ed8;" onclick="setSigInk('#1d4ed8', this)" title="Blue Ink"></button>
+            <button type="button" class="ink-dot" style="background:#b91c1c;" onclick="setSigInk('#b91c1c', this)" title="Red Ink"></button>
+          </div>
+          <input id="sigStrokeWidth" type="range" min="1" max="6" value="2.5" step="0.5" title="Pen thickness" />
+          <button style="flex:0 0 auto;" onclick="clearSigCanvas()">Clear</button>
+        </div>
+      </div>
+
+      <div id="sigUploadSection" class="hidden">
+        <p class="hint">White paper backgrounds are automatically stripped into crisp transparent PNGs.</p>
+        <label>Signature / Stamp Image<input id="sigFile" type="file" accept=".png,.jpg,.jpeg,.webp" /></label>
+      </div>
+
+      <label>Placement Mode
+        <select id="sigMode" onchange="onSigModeChange()">
+          <option value="coords">Tap Exact Spot on Preview</option>
+          <option value="br_last">Bottom Right (Last Page)</option>
+          <option value="bl_last">Bottom Left (Last Page)</option>
+          <option value="br_p1">Bottom Right (Page 1)</option>
+          <option value="anchor">Above Anchor Phrase</option>
+        </select>
+      </label>
+      <div id="sigAnchorWrap" class="hidden">
+        <label>Anchor Phrase<input id="sigAnchor" type="text" placeholder="e.g. Authorized Signatory" /></label>
+      </div>
+      <div id="sigSizeWrap">
+        <label>Width (% of page): <strong id="sigWidthLbl">22%</strong>
+          <input id="sigWidth" type="range" min="10" max="45" value="22" oninput="document.getElementById('sigWidthLbl').textContent=this.value+'%'" />
+        </label>
+      </div>
+      <button id="sigActionBtn" class="primary" style="width:100%;margin-top:10px;" onclick="handleSigButton()">Tap Preview to Place Signature</button>
+    </div>
+
+    <!-- Tab 5: Compress -->
+    <div id="tab-compress" class="tab-pane hidden">
+      <div class="sec-title">Smart PDF Compressor</div>
+      <p class="hint">Ideal for KYC portals, email attachments, and size caps (200 KB / 1 MB limits).</p>
+      <div class="preset-grid">
+        <button class="preset-card" onclick="selectCompressPreset('low', this)">
+          <strong>Light</strong><span>180 DPI · Best print quality</span>
+        </button>
+        <button class="preset-card active" onclick="selectCompressPreset('medium', this)">
+          <strong>Balanced</strong><span>130 DPI · Recommended</span>
+        </button>
+        <button class="preset-card" onclick="selectCompressPreset('high', this)">
+          <strong>Strong</strong><span>96 DPI · Web &amp; KYC portals</span>
+        </button>
+        <button class="preset-card" onclick="selectCompressPreset('extreme', this)">
+          <strong>Extreme</strong><span>72 DPI · Maximum shrink</span>
+        </button>
+      </div>
+      <label class="check-row"><input id="compGray" type="checkbox" /> Convert images to Grayscale (extra savings)</label>
+      <button class="primary" style="width:100%;margin-top:12px;" onclick="doCompress()">Compress PDF Now</button>
+      <div id="compressResult" class="savings-box hidden"></div>
+    </div>
+
+    <!-- Tab 6: Stamp (Watermark + Header/Footer) -->
+    <div id="tab-stamp" class="tab-pane hidden">
+      <div class="sec-title">Diagonal Watermark</div>
+      <label>Watermark Text<input id="wmText" type="text" placeholder="e.g. CONFIDENTIAL" /></label>
+      <div class="chips">
+        <span class="chip" onclick="document.getElementById('wmText').value='CONFIDENTIAL'">CONFIDENTIAL</span>
+        <span class="chip" onclick="document.getElementById('wmText').value='FOR KYC USE ONLY'">FOR KYC USE ONLY</span>
+        <span class="chip" onclick="document.getElementById('wmText').value='DRAFT'">DRAFT</span>
+        <span class="chip" onclick="document.getElementById('wmText').value='SELF ATTESTED'">SELF ATTESTED</span>
+      </div>
+      <div class="row">
+        <label style="margin-top:0;">Angle
+          <select id="wmAngle">
+            <option value="45">45° Up</option>
+            <option value="-45">-45° Down</option>
+            <option value="0">0° Flat</option>
+          </select>
+        </label>
+        <label style="margin-top:0;">Size<input id="wmSize" type="number" min="18" max="96" value="48" /></label>
+        <div style="flex:0 0 auto;">
+          <label style="margin-top:0;">Color</label>
+          <input id="wmColor" type="color" value="#64748b" />
+        </div>
+      </div>
+      <label>Opacity: <strong id="wmOpLbl">22%</strong>
+        <input id="wmOpacity" type="range" min="8" max="65" value="22" oninput="document.getElementById('wmOpLbl').textContent=this.value+'%'" />
+      </label>
+      <label>Pages (<code>all</code> or e.g. <code>1, 3-5</code>)<input id="wmPages" type="text" value="all" /></label>
+      <button class="primary" style="width:100%;margin-top:10px;" onclick="doWatermark()">Apply Watermark</button>
+
+      <hr class="divider" />
+      <div class="sec-title">Headers, Footers &amp; Page Numbers</div>
+      <label>Header Text (optional)<input id="hfHeader" type="text" placeholder="Top center header" /></label>
+      <label>Footer Text (optional)<input id="hfFooter" type="text" placeholder="Bottom left footer" /></label>
+      <label class="check-row"><input id="hfNums" type="checkbox" checked /> Add Automatic Page Numbers</label>
+      <div class="row">
+        <label style="margin-top:0;">Format
+          <select id="hfFormat">
+            <option value="Page {n} of {total}">Page 1 of N</option>
+            <option value="{n} / {total}">1 / N</option>
+            <option value="{n}">1, 2, 3</option>
+          </select>
+        </label>
+        <label style="margin-top:0;">Position
+          <select id="hfPos">
+            <option value="bottom-center">Bottom Center</option>
+            <option value="bottom-right">Bottom Right</option>
+            <option value="bottom-left">Bottom Left</option>
+            <option value="top-right">Top Right</option>
+          </select>
+        </label>
+      </div>
+      <button class="primary" style="width:100%;margin-top:10px;" onclick="doHeaderFooter()">Apply Header / Numbers</button>
+    </div>
+
+    <!-- Tab 7: Forms -->
+    <div id="tab-forms" class="tab-pane hidden">
+      <div class="sec-title">Interactive PDF Form Filler</div>
+      <p class="hint">Detects fillable AcroForm text fields, checkboxes, and dropdowns.</p>
+      <button style="width:100%;margin-top:6px;" onclick="loadFormFields()">Scan Fillable Fields</button>
+      <div id="formFieldsContainer" class="form-list"></div>
+      <div id="formActions" class="hidden">
+        <label class="check-row"><input id="formFlatten" type="checkbox" /> Flatten fields (lock permanently as non-editable)</label>
+        <button class="primary" style="width:100%;margin-top:10px;" onclick="saveFormFields()">Save Form Values</button>
+      </div>
+    </div>
+
+    <!-- Tab 8: Organize Pages -->
+    <div id="tab-organize" class="tab-pane hidden">
+      <div class="sec-title">Organize &amp; Merge Pages</div>
+      <p class="hint">Tip: You can also reorder pages using the up/down arrows on the left Thumbnail Rail.</p>
+      <label>Rotate Pages (<code>1</code>, <code>2-4</code>, <code>all</code>)<input id="orgRotPages" type="text" placeholder="Current page if blank" /></label>
+      <div class="row">
+        <select id="orgRotAngle" style="margin-top:0;">
+          <option value="90">90° Clockwise</option>
+          <option value="180">180° Flip</option>
+          <option value="270">270° Counter-CW</option>
+        </select>
+        <button class="primary" onclick="doRotate()">Rotate</button>
+      </div>
+
+      <label>Custom Page Order (e.g. <code>3, 1, 2</code>)<input id="orgOrder" type="text" placeholder="Comma-separated page numbers" /></label>
+      <button style="width:100%;margin-top:6px;" onclick="doReorderCustom()">Apply Custom Order</button>
+
+      <div class="row">
+        <div>
+          <label>Delete Pages<input id="orgDelPages" type="text" placeholder="e.g. 2, 4" /></label>
+          <button class="danger" style="width:100%;margin-top:6px;" onclick="doDeletePages()">Delete</button>
+        </div>
+        <div>
+          <label>Extract Only<input id="orgExtPages" type="text" placeholder="e.g. 1-3" /></label>
+          <button style="width:100%;margin-top:6px;" onclick="doExtractPages()">Extract</button>
+        </div>
+      </div>
+
+      <hr class="divider" />
+      <div class="sec-title">Append / Merge Second PDF</div>
+      <label>Second PDF<input id="orgMergeFile" type="file" accept=".pdf" /></label>
+      <label>Password (if locked)<input id="orgMergePass" type="password" placeholder="Optional" /></label>
+      <button class="primary" style="width:100%;margin-top:8px;" onclick="doMergePdf()">Merge PDF</button>
+    </div>
+
+    <!-- Tab 9: Bulk Excel & Metadata -->
+    <div id="tab-bulk" class="tab-pane hidden">
+      <div class="sec-title">Bulk Excel Replace</div>
+      <p class="hint">Download the 3-column Excel template, fill your Find/Replace rules, and upload it back.</p>
+      <button style="width:100%;margin-top:6px;" onclick="downloadBulkTemplate()">Download Excel Template</button>
+      <label>Upload Filled .xlsx<input id="bulkExcelInput" type="file" accept=".xlsx" /></label>
+      <button class="primary" style="width:100%;margin-top:8px;" onclick="doBulkExcel()">Apply Bulk Rules</button>
+
+      <hr class="divider" />
+      <div class="sec-title">Metadata Inspector &amp; Scrubber</div>
+      <button style="width:100%;margin-bottom:6px;" onclick="loadMetadata()">Refresh Metadata</button>
+      <label>Title<input id="metaTitle" type="text" /></label>
+      <label>Author<input id="metaAuthor" type="text" /></label>
+      <label>Subject<input id="metaSubject" type="text" /></label>
+      <label>Keywords<input id="metaKeywords" type="text" /></label>
+      <label>Creator<input id="metaCreator" type="text" /></label>
+      <div id="metaReadonly" class="hint"></div>
+      <div class="row">
+        <button class="primary" onclick="saveMetadata(false)">Save Metadata</button>
+        <button class="danger" onclick="saveMetadata(true)">Scrub All</button>
+      </div>
+    </div>
+  </aside>
+</main>
+
+<!-- PIN Modal -->
+<div id="pinModal" class="modal-bg hidden">
+  <div class="modal">
+    <h3><svg viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg> Studio Locked — Enter PIN</h3>
+    <p class="hint">Protected by HttpOnly signed session cookie &amp; brute-force lockout.</p>
+    <label>Access PIN<input id="pinInput" type="password" autocomplete="current-password" placeholder="Enter your PIN" onkeydown="if(event.key==='Enter')savePin()" /></label>
+    <div id="pinError" class="hint hidden" style="color:var(--danger);font-weight:600;margin-top:8px;"></div>
+    <button id="pinSubmitBtn" class="primary" style="width:100%;margin-top:12px;" onclick="savePin()">Unlock Studio</button>
+  </div>
+</div>
+
+<!-- Encrypt Download Modal -->
+<div id="encryptModal" class="modal-bg hidden">
+  <div class="modal">
+    <h3>Download AES-256 Encrypted PDF</h3>
+    <label>Set Password (min 3 characters)<input id="encPass" type="password" placeholder="Password" /></label>
+    <div class="row">
+      <button class="primary" onclick="downloadEncryptedPdf()">Download</button>
+      <button onclick="document.getElementById('encryptModal').classList.add('hidden')">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<!-- History Timeline Modal -->
+<div id="historyModal" class="modal-bg hidden" onclick="if(event.target===this)this.classList.add('hidden')">
+  <div class="modal">
+    <h3>Edit History Timeline</h3>
+    <p class="hint">Click "Restore" on any earlier checkpoint to jump back cleanly.</p>
+    <div id="historyList"></div>
+    <button style="width:100%;margin-top:14px;" onclick="document.getElementById('historyModal').classList.add('hidden')">Close</button>
+  </div>
+</div>
+
+<!-- Toast Notification -->
+<div id="statusBar" class="toast hidden">
+  <span id="statusSpinner" class="spinner hidden"></span>
+  <span id="statusText"></span>
+</div>
+
+<script>
+const DEFAULT_REMOTE_API = "https://irregular-finishing-angling.ngrok-free.dev";
+const API_BASE = (() => {
+  const qsApi = new URLSearchParams(window.location.search).get("api");
+  if (qsApi) return qsApi.replace(/\/+$/, "");
+  const h = window.location.hostname;
+  if (h === "127.0.0.1" || h === "localhost" || h.endsWith(".ngrok-free.dev") || h.endsWith(".ngrok-free.app")) {
+    return "";
+  }
+  return DEFAULT_REMOTE_API.replace(/\/+$/, "");
+})();
+
+function apiUrl(path) {
+  return API_BASE ? `${API_BASE}${path}` : path;
+}
+
+const state = {
+  sid: null,
+  totalPages: 1,
+  currentPage: 1,
+  pinRequired: false,
+  authToken: sessionStorage.getItem("pdf_studio_token") || "",
+  zoom: 0, // 0 = Fit, else percentage e.g. 100, 130
+  compareOriginal: false,
+  history: [],
+  tablesFlat: [],
+  formFields: [],
+  compressPreset: "medium",
+  sigSource: "draw", // draw | upload
+  sigInk: "#0f172a",
+  sigHasInk: false,
+  canvasMode: null, // null | 'sign' | 'redact' | 'highlight' | 'note' | 'text'
+  drawnBoxes: [], // normalized [{x0, y0, x1, y1}]
+  drawing: false,
+  dragStart: null,
+  previewRev: 0,
+  previewObjUrl: null,
+  thumbObjUrls: [],
+  previewReqSeq: 0,
+};
+
+// ---------------- Theme ----------------
+function updateThemeIcon(theme) {
+  const icon = document.getElementById("themeIcon");
+  if (!icon) return;
+  icon.innerHTML = theme === "dark"
+    ? '<circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>'
+    : '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>';
+}
+
+(function initTheme() {
+  const saved = localStorage.getItem("pdf_studio_theme") || "light";
+  document.documentElement.setAttribute("data-theme", saved);
+  updateThemeIcon(saved);
+})();
+
+function toggleTheme() {
+  const cur = document.documentElement.getAttribute("data-theme") || "light";
+  const next = cur === "dark" ? "light" : "dark";
+  document.documentElement.setAttribute("data-theme", next);
+  localStorage.setItem("pdf_studio_theme", next);
+  updateThemeIcon(next);
+}
+
+// ---------------- Toast & API ----------------
+function showStatus(msg, type = "ok") {
+  const bar = document.getElementById("statusBar");
+  const txt = document.getElementById("statusText");
+  const sp = document.getElementById("statusSpinner");
+  txt.textContent = msg;
+  bar.className = "toast" + (type === "err" ? " err" : type === "busy" ? " busy" : "");
+  sp.classList.toggle("hidden", type !== "busy");
+  clearTimeout(window._stTimer);
+  if (type !== "busy") window._stTimer = setTimeout(() => bar.classList.add("hidden"), 4500);
+}
+
+function authHeaders(extra = {}) {
+  const h = { "ngrok-skip-browser-warning": "true", ...extra };
+  if (state.authToken) h["Authorization"] = `Bearer ${state.authToken}`;
+  return h;
+}
+
+function showPinModal(errMsg = "") {
+  const modal = document.getElementById("pinModal");
+  const errEl = document.getElementById("pinError");
+  const inp = document.getElementById("pinInput");
+  if (errMsg) {
+    errEl.textContent = errMsg;
+    errEl.classList.remove("hidden");
+  } else {
+    errEl.classList.add("hidden");
+  }
+  modal.classList.remove("hidden");
+  setTimeout(() => inp.focus(), 50);
+}
+
+async function apiFetch(url, opts = {}) {
+  opts.headers = authHeaders(opts.headers || {});
+  if (!API_BASE) opts.credentials = "same-origin";
+  let res;
+  try {
+    res = await fetch(apiUrl(url), opts);
+  } catch {
+    document.getElementById("offlineBanner").classList.remove("hidden");
+    throw new Error("Cannot reach your phone server. Make sure startpdf is running in Termux.");
+  }
+  document.getElementById("offlineBanner").classList.add("hidden");
+  if (res.status === 401) {
+    state.authToken = "";
+    sessionStorage.removeItem("pdf_studio_token");
+    showPinModal("Session expired or PIN required.");
+    throw new Error("Authentication required.");
+  }
+  if (!res.ok) {
+    let detail = res.statusText;
+    try { const j = await res.json(); detail = j.detail || detail; } catch {}
+    throw new Error(detail);
+  }
+  return res;
+}
+
+async function checkAuth(manualRetry = false) {
+  if (manualRetry) showStatus("Checking server connection...", "busy");
+  try {
+    const res = await fetch(apiUrl("/api/auth-status"), {
+      credentials: API_BASE ? "omit" : "same-origin",
+      headers: authHeaders()
+    });
+    if (!res.ok) throw new Error("Server unreachable");
+    const data = await res.json();
+    document.getElementById("offlineBanner").classList.add("hidden");
+    state.pinRequired = !!data.pin_required;
+    document.getElementById("lockBtn").classList.toggle("hidden", !state.pinRequired || !data.authenticated);
+    if (state.pinRequired && !data.authenticated) {
+      showPinModal();
+    } else if (manualRetry) {
+      showStatus("Connected to Local PDF Studio!");
+    }
+  } catch {
+    document.getElementById("offlineBanner").classList.remove("hidden");
+    if (manualRetry) showStatus("Phone server is still offline. Run startpdf in Termux.", "err");
+  }
+}
+checkAuth();
+
+async function savePin() {
+  const inp = document.getElementById("pinInput");
+  const errEl = document.getElementById("pinError");
+  const btn = document.getElementById("pinSubmitBtn");
+  const pin = inp.value.trim();
+  if (!pin) {
+    errEl.textContent = "Please enter your PIN.";
+    errEl.classList.remove("hidden");
+    return;
+  }
+  btn.disabled = true;
+  errEl.classList.add("hidden");
+  try {
+    const res = await fetch(apiUrl("/api/login"), {
+      method: "POST",
+      credentials: API_BASE ? "omit" : "same-origin",
+      headers: { "Content-Type": "application/json", "ngrok-skip-browser-warning": "true" },
+      body: JSON.stringify({ pin })
+    });
+    if (!res.ok) {
+      let detail = "Incorrect PIN.";
+      try { const j = await res.json(); detail = j.detail || detail; } catch {}
+      errEl.textContent = detail;
+      errEl.classList.remove("hidden");
+      inp.value = "";
+      inp.focus();
+      return;
+    }
+    const data = await res.json();
+    if (data.token) {
+      state.authToken = data.token;
+      sessionStorage.setItem("pdf_studio_token", data.token);
+    }
+    inp.value = "";
+    document.getElementById("pinModal").classList.add("hidden");
+    document.getElementById("lockBtn").classList.toggle("hidden", !state.pinRequired);
+    showStatus("Unlocked securely.");
+  } catch (e) {
+    errEl.textContent = e.message || "Connection failed.";
+    errEl.classList.remove("hidden");
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+async function doLogout() {
+  if (state.sid) {
+    const oldSid = state.sid;
+    try {
+      await fetch(apiUrl(`/api/session/${oldSid}`), {
+        method: "DELETE",
+        credentials: API_BASE ? "omit" : "same-origin",
+        headers: authHeaders()
+      });
+    } catch {}
+  }
+  try {
+    await fetch(apiUrl("/api/logout"), {
+      method: "POST",
+      credentials: API_BASE ? "omit" : "same-origin",
+      headers: authHeaders()
+    });
+  } catch {}
+  state.authToken = "";
+  sessionStorage.removeItem("pdf_studio_token");
+  revokePreviewMedia();
+  state.sid = null;
+  state.compareOriginal = false;
+  state.zoom = 0;
+  exitCanvasMode();
+  document.getElementById("fileInput").value = "";
+  document.getElementById("fileSizeBadge").textContent = "100% Local";
+  document.getElementById("lockBtn").classList.add("hidden");
+  hideAllScreens();
+  document.getElementById("uploadScreen").classList.remove("hidden");
+  if (state.pinRequired) showPinModal();
+  showStatus("Locked & temporary files wiped.");
+}
+
+// ---------------- Dropdown ----------------
+function toggleExportMenu(e) {
+  e.stopPropagation();
+  document.getElementById("exportMenu").classList.toggle("hidden");
+}
+document.addEventListener("click", () => {
+  const m = document.getElementById("exportMenu");
+  if (m) m.classList.add("hidden");
+});
+
+// ---------------- Upload & Screens ----------------
+function dragOver(e) { e.preventDefault(); document.getElementById("dropZone").classList.add("drag"); }
+function dragLeave(e) { document.getElementById("dropZone").classList.remove("drag"); }
+function dropFiles(e) { e.preventDefault(); dragLeave(e); uploadSelected(e.dataTransfer.files); }
+
+function hideAllScreens() {
+  ["uploadScreen", "unlockPanel", "ocrPanel", "zipPanel", "workspace", "workspaceActions"].forEach(id => {
+    document.getElementById(id).classList.add("hidden");
+  });
+}
+
+function revokePreviewMedia() {
+  if (state.previewObjUrl) {
+    URL.revokeObjectURL(state.previewObjUrl);
+    state.previewObjUrl = null;
+  }
+  state.thumbObjUrls.forEach(u => URL.revokeObjectURL(u));
+  state.thumbObjUrls = [];
+}
+
+function resetApp() {
+  if (state.sid) {
+    const oldSid = state.sid;
+    fetch(apiUrl(`/api/session/${oldSid}`), {
+      method: "DELETE",
+      credentials: API_BASE ? "omit" : "same-origin",
+      headers: authHeaders()
+    }).catch(() => {});
+  }
+  revokePreviewMedia();
+  state.sid = null;
+  state.compareOriginal = false;
+  state.zoom = 0;
+  exitCanvasMode();
+  document.getElementById("fileInput").value = "";
+  document.getElementById("fileSizeBadge").textContent = "100% Local";
+  hideAllScreens();
+  document.getElementById("uploadScreen").classList.remove("hidden");
+}
+
+window.addEventListener("pagehide", () => {
+  if (state.sid) {
+    fetch(apiUrl(`/api/session/${state.sid}/close`), {
+      method: "POST",
+      keepalive: true,
+      credentials: API_BASE ? "omit" : "same-origin",
+      headers: authHeaders()
+    }).catch(() => {});
+  }
+});
+
+function applySessionState(data) {
+  state.sid = data.session_id;
+  state.totalPages = data.total_pages || 1;
+  state.history = data.history || [];
+  state.previewRev += 1;
+  state.compareOriginal = false;
+  document.getElementById("compareBtn").classList.remove("active-toggle");
+
+  if (data.modified_pages && data.modified_pages.length > 0) {
+    state.currentPage = Math.max(1, Math.min(data.modified_pages[0], state.totalPages));
+  } else {
+    state.currentPage = Math.max(1, Math.min(state.currentPage, state.totalPages));
+  }
+
+  hideAllScreens();
+
+  if (data.mode === "zip") {
+    document.getElementById("zipPanel").classList.remove("hidden");
+    document.getElementById("zipFileName").textContent = data.filename;
+    const list = document.getElementById("zipFileList");
+    list.innerHTML = "";
+    (data.zip_files || []).forEach(fn => {
+      const s = document.createElement("span"); s.className = "chip"; s.textContent = fn; list.appendChild(s);
+    });
+    return;
+  }
+
+  if (data.status === "locked") {
+    document.getElementById("unlockPanel").classList.remove("hidden");
+    document.getElementById("lockedFileName").textContent = data.filename;
+    return;
+  }
+
+  if (data.status === "needs_ocr") {
+    document.getElementById("ocrPanel").classList.remove("hidden");
+    return;
+  }
+
+  document.getElementById("workspace").classList.remove("hidden");
+  document.getElementById("workspaceActions").classList.remove("hidden");
+  document.getElementById("docTitle").textContent = data.filename;
+  document.getElementById("fileSizeBadge").textContent = data.file_size_label || "Ready";
+  document.getElementById("undoBtn").disabled = !data.can_undo;
+  document.getElementById("histCountLbl").textContent = `History (${state.history.length})`;
+
+  renderThumbnails();
+  refreshPreview();
+}
+
+// ---------------- Preview, Zoom & Thumbnails ----------------
+async function refreshPreview() {
+  if (!state.sid) return;
+  document.getElementById("pageIndicator").textContent = `${state.currentPage} / ${state.totalPages}`;
+  const endpoint = state.compareOriginal ? "preview-original" : "preview";
+  const img = document.getElementById("previewImg");
+  const reqId = ++state.previewReqSeq;
+  updateThumbActive();
+  try {
+    const res = await apiFetch(`/api/${endpoint}/${state.sid}/${state.currentPage}?r=${state.previewRev}&t=${Date.now()}`);
+    const blob = await res.blob();
+    if (reqId !== state.previewReqSeq) return;
+    if (state.previewObjUrl) URL.revokeObjectURL(state.previewObjUrl);
+    state.previewObjUrl = URL.createObjectURL(blob);
+    img.src = state.previewObjUrl;
+    applyZoomStyle();
+  } catch (e) {
+    if (reqId === state.previewReqSeq) showStatus(e.message, "err");
+  }
+}
+
+function applyZoomStyle() {
+  const img = document.getElementById("previewImg");
+  const lbl = document.getElementById("zoomLbl");
+  if (state.zoom === 0) {
+    img.style.width = "";
+    img.style.maxWidth = "100%";
+    lbl.textContent = "Fit";
+  } else {
+    img.style.maxWidth = "none";
+    img.style.width = `${Math.round((state.zoom / 100) * 680)}px`;
+    lbl.textContent = `${state.zoom}%`;
+  }
+}
+
+function setZoom(delta) {
+  if (delta === 0) {
+    state.zoom = 0;
+  } else {
+    const base = state.zoom === 0 ? 100 : state.zoom;
+    state.zoom = Math.max(50, Math.min(220, base + delta));
+  }
+  applyZoomStyle();
+}
+
+function toggleCompareOriginal() {
+  state.compareOriginal = !state.compareOriginal;
+  document.getElementById("compareBtn").classList.toggle("active-toggle", state.compareOriginal);
+  refreshPreview();
+  showStatus(state.compareOriginal ? "Showing ORIGINAL document" : "Showing EDITED document");
+}
+
+function changePage(delta) {
+  const next = state.currentPage + delta;
+  if (next >= 1 && next <= state.totalPages) {
+    state.currentPage = next;
+    clearDrawnBoxes();
+    refreshPreview();
+  }
+}
+
+function renderThumbnails() {
+  const list = document.getElementById("thumbList");
+  state.thumbObjUrls.forEach(u => URL.revokeObjectURL(u));
+  state.thumbObjUrls = [];
+  list.innerHTML = "";
+  const revSnap = state.previewRev;
+  const sidSnap = state.sid;
+  for (let p = 1; p <= state.totalPages; p++) {
+    const card = document.createElement("div");
+    card.className = "thumb-card" + (p === state.currentPage ? " active" : "");
+    card.dataset.page = String(p);
+    card.onclick = () => {
+      state.currentPage = p;
+      clearDrawnBoxes();
+      refreshPreview();
+    };
+
+    const img = document.createElement("img");
+    img.alt = `Page ${p}`;
+    img.style.minHeight = "92px";
+    card.appendChild(img);
+    (async (pageNum, imgEl) => {
+      try {
+        const res = await apiFetch(`/api/thumb/${sidSnap}/${pageNum}?r=${revSnap}`);
+        const blob = await res.blob();
+        if (state.sid !== sidSnap || state.previewRev !== revSnap) return;
+        const objUrl = URL.createObjectURL(blob);
+        state.thumbObjUrls.push(objUrl);
+        imgEl.src = objUrl;
+      } catch {}
+    })(p, img);
+
+    const foot = document.createElement("div");
+    foot.className = "thumb-foot";
+    const num = document.createElement("span");
+    num.textContent = `P.${p}`;
+    foot.appendChild(num);
+
+    if (state.totalPages > 1) {
+      const arrows = document.createElement("div");
+      arrows.className = "thumb-arrows";
+      if (p > 1) {
+        const up = document.createElement("button");
+        up.textContent = "↑";
+        up.title = "Move page up";
+        up.onclick = (e) => { e.stopPropagation(); swapPages(p, p - 1); };
+        arrows.appendChild(up);
+      }
+      if (p < state.totalPages) {
+        const dn = document.createElement("button");
+        dn.textContent = "↓";
+        dn.title = "Move page down";
+        dn.onclick = (e) => { e.stopPropagation(); swapPages(p, p + 1); };
+        arrows.appendChild(dn);
+      }
+      foot.appendChild(arrows);
+    }
+    card.appendChild(foot);
+    list.appendChild(card);
+  }
+}
+
+function updateThumbActive() {
+  document.querySelectorAll(".thumb-card").forEach(el => {
+    el.classList.toggle("active", parseInt(el.dataset.page, 10) === state.currentPage);
+  });
+}
+
+async function swapPages(a, b) {
+  const order = Array.from({ length: state.totalPages }, (_, i) => i + 1);
+  const tmp = order[a - 1];
+  order[a - 1] = order[b - 1];
+  order[b - 1] = tmp;
+  await submitReorder(order);
+}
+
+// ---------------- Upload / Unlock / OCR ----------------
+async function uploadSelected(fileList) {
+  if (!fileList || !fileList.length) return;
+  const fd = new FormData();
+  for (const f of fileList) fd.append("files", f);
+  showStatus("Uploading & inspecting...", "busy");
+  try {
+    const res = await apiFetch("/api/upload", { method: "POST", body: fd });
+    const data = await res.json();
+    state.currentPage = 1;
+    applySessionState(data);
+    showStatus(data.summary || "Loaded.");
+  } catch (e) { showStatus(e.message, "err"); }
+}
+
+async function submitUnlock() {
+  const password = document.getElementById("unlockPass").value;
+  showStatus("Unlocking PDF...", "busy");
+  try {
+    const res = await apiFetch(`/api/unlock/${state.sid}`, {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ password })
+    });
+    const data = await res.json();
+    applySessionState(data);
+    showStatus(data.summary);
+  } catch (e) { showStatus(e.message, "err"); }
+}
+
+async function submitOcr(language) {
+  showStatus(language === "skip" ? "Opening document..." : `Running Tesseract OCR (${language})...`, "busy");
+  try {
+    const res = await apiFetch(`/api/ocr/${state.sid}`, {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ language })
+    });
+    const data = await res.json();
+    applySessionState(data);
+    showStatus(data.summary);
+  } catch (e) { showStatus(e.message, "err"); }
+}
+
+// ---------------- Tabs ----------------
+function switchTab(name, btn) {
+  document.querySelectorAll(".tool-tab").forEach(b => b.classList.remove("active"));
+  document.querySelectorAll(".tab-pane").forEach(p => p.classList.add("hidden"));
+  btn.classList.add("active");
+  document.getElementById("tab-" + name).classList.remove("hidden");
+  exitCanvasMode();
+  if (name === "table") loadTables();
+  if (name === "forms") loadFormFields();
+  if (name === "bulk") loadMetadata();
+  if (name === "sign") resizeSigCanvas();
+}
+
+// ---------------- Interactive Canvas Overlay (Blackout, Annotate, Sign) ----------------
+const overlay = document.getElementById("overlayLayer");
+
+function startCanvasMode(mode) {
+  state.canvasMode = mode;
+  state.drawnBoxes = [];
+  renderOverlayBoxes();
+  overlay.classList.add("interactive");
+  const banner = document.getElementById("canvasModeBanner");
+  const txt = document.getElementById("canvasModeText");
+  const clearBtn = document.getElementById("clearBoxesBtn");
+  const applyBtn = document.getElementById("applyBoxesBtn");
+  banner.classList.remove("hidden");
+
+  if (mode === "sign") {
+    txt.textContent = "Tap anywhere on the page preview to place your signature.";
+    clearBtn.classList.add("hidden");
+    applyBtn.classList.add("hidden");
+  } else if (mode === "redact") {
+    txt.textContent = "Drag across the preview to draw blackout boxes, then click Apply.";
+    clearBtn.classList.remove("hidden");
+    applyBtn.classList.remove("hidden");
+    applyBtn.textContent = "Apply Blackout (0)";
+  } else if (mode === "highlight") {
+    txt.textContent = "Drag across text or areas to highlight, then click Apply.";
+    clearBtn.classList.remove("hidden");
+    applyBtn.classList.remove("hidden");
+    applyBtn.textContent = "Apply Highlight (0)";
+  } else if (mode === "note") {
+    txt.textContent = "Tap on the preview to drop your sticky note.";
+    clearBtn.classList.add("hidden");
+    applyBtn.classList.add("hidden");
+  } else if (mode === "text") {
+    txt.textContent = "Drag a box where you want your text stamped, then click Apply.";
+    clearBtn.classList.remove("hidden");
+    applyBtn.classList.remove("hidden");
+    applyBtn.textContent = "Apply Text Stamp (0)";
+  }
+}
+
+function exitCanvasMode() {
+  state.canvasMode = null;
+  state.drawnBoxes = [];
+  state.drawing = false;
+  state.dragStart = null;
+  overlay.classList.remove("interactive");
+  overlay.innerHTML = "";
+  document.getElementById("canvasModeBanner").classList.add("hidden");
+}
+
+function clearDrawnBoxes() {
+  state.drawnBoxes = [];
+  renderOverlayBoxes();
+  updateApplyBoxesLabel();
+}
+
+function updateApplyBoxesLabel() {
+  const btn = document.getElementById("applyBoxesBtn");
+  const n = state.drawnBoxes.length;
+  if (state.canvasMode === "redact") btn.textContent = `Apply Blackout (${n})`;
+  else if (state.canvasMode === "highlight") btn.textContent = `Apply Highlight (${n})`;
+  else if (state.canvasMode === "text") btn.textContent = `Apply Text Stamp (${n})`;
+}
+
+function renderOverlayBoxes(previewBox = null) {
+  overlay.innerHTML = "";
+  const all = previewBox ? [...state.drawnBoxes, previewBox] : state.drawnBoxes;
+  const cls =
+    state.canvasMode === "highlight" ? "drawn-box highlight-box" :
+    state.canvasMode === "note" ? "drawn-box note-box" :
+    state.canvasMode === "text" ? "drawn-box text-box" : "drawn-box";
+  all.forEach(b => {
+    const div = document.createElement("div");
+    div.className = cls;
+    const x0 = Math.min(b.x0, b.x1), y0 = Math.min(b.y0, b.y1);
+    const w = Math.abs(b.x1 - b.x0), h = Math.abs(b.y1 - b.y0);
+    div.style.left = (x0 * 100) + "%";
+    div.style.top = (y0 * 100) + "%";
+    div.style.width = (w * 100) + "%";
+    div.style.height = (h * 100) + "%";
+    overlay.appendChild(div);
+  });
+}
+
+function getRelCoords(e) {
+  const rect = overlay.getBoundingClientRect();
+  return {
+    x: Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width)),
+    y: Math.max(0, Math.min(1, (e.clientY - rect.top) / rect.height)),
+  };
+}
+
+overlay.addEventListener("pointerdown", (e) => {
+  if (!state.canvasMode) return;
+  e.preventDefault();
+  overlay.setPointerCapture(e.pointerId);
+  const pt = getRelCoords(e);
+
+  if (state.canvasMode === "sign") {
+    exitCanvasMode();
+    sendSignatureRequest("coords", pt.x, pt.y);
+    return;
+  }
+
+  if (state.canvasMode === "note") {
+    const box = { x0: pt.x, y0: pt.y, x1: Math.min(1, pt.x + 0.04), y1: Math.min(1, pt.y + 0.04) };
+    submitAnnotation("note", [box]);
+    return;
+  }
+
+  state.drawing = true;
+  state.dragStart = pt;
+});
+
+overlay.addEventListener("pointermove", (e) => {
+  if (!state.drawing || !state.dragStart) return;
+  e.preventDefault();
+  const pt = getRelCoords(e);
+  renderOverlayBoxes({ x0: state.dragStart.x, y0: state.dragStart.y, x1: pt.x, y1: pt.y });
+});
+
+overlay.addEventListener("pointerup", (e) => {
+  if (!state.drawing || !state.dragStart) return;
+  e.preventDefault();
+  const pt = getRelCoords(e);
+  const box = {
+    x0: Math.min(state.dragStart.x, pt.x),
+    y0: Math.min(state.dragStart.y, pt.y),
+    x1: Math.max(state.dragStart.x, pt.x),
+    y1: Math.max(state.dragStart.y, pt.y),
+  };
+  state.drawing = false;
+  state.dragStart = null;
+  if ((box.x1 - box.x0) > 0.008 && (box.y1 - box.y0) > 0.006) {
+    state.drawnBoxes.push(box);
+  }
+  renderOverlayBoxes();
+  updateApplyBoxesLabel();
+});
+
+async function applyCanvasBoxes() {
+  if (!state.drawnBoxes.length) return showStatus("Draw at least one box on the page first.", "err");
+  const mode = state.canvasMode;
+  const boxes = [...state.drawnBoxes];
+  if (mode === "redact") {
+    showStatus("Applying permanent visual blackout...", "busy");
+    try {
+      const res = await apiFetch(`/api/redact-area/${state.sid}`, {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ page_num: state.currentPage, boxes })
+      });
+      const data = await res.json();
+      exitCanvasMode();
+      applySessionState(data);
+      showStatus(data.summary);
+    } catch (e) { showStatus(e.message, "err"); }
+  } else {
+    await submitAnnotation(mode, boxes);
+  }
+}
+
+// ---------------- Find & Replace (with Fuzzy OCR) ----------------
+async function doFindMatches() {
+  const text = document.getElementById("repOld").value;
+  const fuzzy = document.getElementById("fuzzyToggle").checked;
+  if (!text) return showStatus("Enter text to search.", "err");
+  try {
+    const res = await apiFetch(`/api/find/${state.sid}`, {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ text, fuzzy })
+    });
+    const d = await res.json();
+    const pages = Object.entries(d.matches).map(([p, c]) => `P.${p} (${c})`).join(", ");
+    document.getElementById("matchSummary").textContent = d.total_matches
+      ? `Found ${d.total_matches} match(es): ${pages}`
+      : "No matches found. Try enabling Fuzzy Search for scanned PDFs.";
+
+    const fBox = document.getElementById("fuzzyResults");
+    fBox.innerHTML = "";
+    if (d.fuzzy_samples && d.fuzzy_samples.length) {
+      fBox.classList.remove("hidden");
+      d.fuzzy_samples.forEach(item => {
+        const div = document.createElement("div");
+        div.className = "fuzzy-item";
+        div.innerHTML = `<span><strong>P.${item.page}:</strong> ${escapeHtml(item.matched)}</span><span class="pill-badge">${item.score}%</span>`;
+        div.title = "Click to use exact OCR text in Find box";
+        div.onclick = () => {
+          document.getElementById("repOld").value = item.matched;
+          document.getElementById("repPage").value = item.page;
+          state.currentPage = item.page;
+          refreshPreview();
+          showStatus("Copied exact OCR match into Find box.");
+        };
+        fBox.appendChild(div);
+      });
+    } else {
+      fBox.classList.add("hidden");
+    }
+  } catch (e) { showStatus(e.message, "err"); }
+}
+
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
+}
+
+async function doReplace(isDelete) {
+  const old_text = document.getElementById("repOld").value;
+  const new_text = isDelete ? "" : document.getElementById("repNew").value;
+  const rawPage = document.getElementById("repPage").value.trim();
+  const target_page = rawPage ? parseInt(rawPage, 10) : null;
+  showStatus("Applying text edit...", "busy");
+  try {
+    const res = await apiFetch(`/api/replace/${state.sid}`, {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ old_text, new_text, target_page })
+    });
+    const data = await res.json();
+    applySessionState(data);
+    showStatus(data.summary);
+  } catch (e) { showStatus(e.message, "err"); }
+}
+
+// ---------------- Tables ----------------
+async function loadTables() {
+  showStatus("Scanning tables...", "busy");
+  try {
+    const res = await apiFetch(`/api/tables/${state.sid}`);
+    const data = await res.json();
+    const sel = document.getElementById("tblSelect");
+    sel.innerHTML = "";
+    state.tablesFlat = [];
+    for (const [p, list] of Object.entries(data.tables_by_page || {})) {
+      list.forEach(t => {
+        state.tablesFlat.push({ page: parseInt(p, 10), ...t });
+        const opt = document.createElement("option");
+        opt.value = state.tablesFlat.length - 1;
+        opt.textContent = `Page ${p} — Table ${t.index} (${t.rows}x${t.cols})`;
+        sel.appendChild(opt);
+      });
+    }
+    if (!state.tablesFlat.length) {
+      document.getElementById("tblGridContainer").classList.add("hidden");
+      showStatus("No structured tables detected in this PDF.", "err");
+      return;
+    }
+    renderSelectedTable();
+    showStatus(`Found ${state.tablesFlat.length} table(s). Click any cell to edit.`);
+  } catch (e) { showStatus(e.message, "err"); }
+}
+
+function renderSelectedTable() {
+  const idx = parseInt(document.getElementById("tblSelect").value, 10);
+  const t = state.tablesFlat[idx];
+  const box = document.getElementById("tblGridContainer");
+  if (!t) { box.classList.add("hidden"); return; }
+  state.currentPage = t.page;
+  refreshPreview();
+  const tbl = document.createElement("table");
+  tbl.className = "grid";
+  t.data.forEach((row, rIdx) => {
+    const tr = document.createElement("tr");
+    row.forEach((cellVal, cIdx) => {
+      const td = document.createElement("td");
+      td.textContent = cellVal || "·";
+      td.onclick = () => {
+        box.querySelectorAll("td.selected").forEach(el => el.classList.remove("selected"));
+        td.classList.add("selected");
+        document.getElementById("tblRow").value = rIdx + 1;
+        document.getElementById("tblCol").value = cIdx + 1;
+        document.getElementById("tblVal").value = cellVal;
+      };
+      tr.appendChild(td);
+    });
+    tbl.appendChild(tr);
+  });
+  box.innerHTML = "";
+  box.appendChild(tbl);
+  box.classList.remove("hidden");
+}
+
+async function doUpdateCell() {
+  const idx = parseInt(document.getElementById("tblSelect").value, 10);
+  const t = state.tablesFlat[idx];
+  if (!t) return showStatus("No table selected.", "err");
+  const row_num = parseInt(document.getElementById("tblRow").value, 10);
+  const col_num = parseInt(document.getElementById("tblCol").value, 10);
+  const new_value = document.getElementById("tblVal").value;
+  showStatus("Updating table cell...", "busy");
+  try {
+    const res = await apiFetch(`/api/table-cell/${state.sid}`, {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ page_num: t.page, table_index: t.index, row_num, col_num, new_value })
+    });
+    const data = await res.json();
+    applySessionState(data);
+    showStatus(data.summary);
+    loadTables();
+  } catch (e) { showStatus(e.message, "err"); }
+}
+
+// ---------------- Redact & Annotate ----------------
+async function doRedact(mode) {
+  const target_text = document.getElementById("redactText").value;
+  showStatus("Applying permanent blackout...", "busy");
+  try {
+    const res = await apiFetch(`/api/redact/${state.sid}`, {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ mode, target_text })
+    });
+    const data = await res.json();
+    applySessionState(data);
+    showStatus(data.summary);
+  } catch (e) { showStatus(e.message, "err"); }
+}
+
+function onAnnotKindChange() {
+  const k = document.getElementById("annotKind").value;
+  document.getElementById("annotTextWrap").classList.toggle("hidden", k === "highlight");
+  document.getElementById("annotSizeWrap").classList.toggle("hidden", k !== "text");
+  if (k === "highlight") document.getElementById("annotColor").value = "#facc15";
+  else if (k === "text") document.getElementById("annotColor").value = "#1e293b";
+}
+
+function startAnnotateCanvas() {
+  const kind = document.getElementById("annotKind").value;
+  if (kind !== "highlight" && !document.getElementById("annotText").value.trim()) {
+    return showStatus("Enter note or stamp text first.", "err");
+  }
+  startCanvasMode(kind);
+}
+
+async function submitAnnotation(kind, boxes) {
+  const text = document.getElementById("annotText").value;
+  const color = document.getElementById("annotColor").value;
+  const font_size = parseFloat(document.getElementById("annotSize").value) || 13;
+  showStatus(`Adding ${kind}...`, "busy");
+  try {
+    const res = await apiFetch(`/api/annotate/${state.sid}`, {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ page_num: state.currentPage, kind, boxes, text, color, font_size })
+    });
+    const data = await res.json();
+    exitCanvasMode();
+    applySessionState(data);
+    showStatus(data.summary);
+  } catch (e) { showStatus(e.message, "err"); }
+}
+
+// ---------------- Signature Pad & Upload ----------------
+const sigCanvas = document.getElementById("sigCanvas");
+const sigCtx = sigCanvas.getContext("2d");
+let sigDrawing = false;
+
+function resizeSigCanvas() {
+  const rect = sigCanvas.getBoundingClientRect();
+  if (!rect.width) return;
+  const ratio = Math.max(window.devicePixelRatio || 1, 2);
+  sigCanvas.width = Math.round(rect.width * ratio);
+  sigCanvas.height = Math.round(150 * ratio);
+  sigCtx.setTransform(ratio, 0, 0, ratio, 0, 0);
+  sigCtx.lineCap = "round";
+  sigCtx.lineJoin = "round";
+}
+
+sigCanvas.addEventListener("pointerdown", (e) => {
+  e.preventDefault();
+  sigCanvas.setPointerCapture(e.pointerId);
+  const r = sigCanvas.getBoundingClientRect();
+  sigDrawing = true;
+  state.sigHasInk = true;
+  sigCtx.strokeStyle = state.sigInk;
+  sigCtx.lineWidth = parseFloat(document.getElementById("sigStrokeWidth").value) || 2.5;
+  sigCtx.beginPath();
+  sigCtx.moveTo(e.clientX - r.left, e.clientY - r.top);
+});
+
+sigCanvas.addEventListener("pointermove", (e) => {
+  if (!sigDrawing) return;
+  e.preventDefault();
+  const r = sigCanvas.getBoundingClientRect();
+  sigCtx.lineTo(e.clientX - r.left, e.clientY - r.top);
+  sigCtx.stroke();
+});
+
+sigCanvas.addEventListener("pointerup", () => { sigDrawing = false; });
+sigCanvas.addEventListener("pointercancel", () => { sigDrawing = false; });
+
+function clearSigCanvas() {
+  sigCtx.clearRect(0, 0, sigCanvas.width, sigCanvas.height);
+  state.sigHasInk = false;
+}
+
+function setSigInk(color, btn) {
+  state.sigInk = color;
+  document.querySelectorAll(".ink-dot").forEach(b => b.classList.remove("active"));
+  btn.classList.add("active");
+}
+
+function setSigSource(src) {
+  state.sigSource = src;
+  document.getElementById("sigSubDraw").classList.toggle("active", src === "draw");
+  document.getElementById("sigSubUpload").classList.toggle("active", src === "upload");
+  document.getElementById("sigDrawSection").classList.toggle("hidden", src !== "draw");
+  document.getElementById("sigUploadSection").classList.toggle("hidden", src !== "upload");
+  if (src === "draw") setTimeout(resizeSigCanvas, 20);
+}
+
+function onSigModeChange() {
+  const mode = document.getElementById("sigMode").value;
+  document.getElementById("sigAnchorWrap").classList.toggle("hidden", mode !== "anchor");
+  document.getElementById("sigSizeWrap").classList.toggle("hidden", mode !== "coords");
+  document.getElementById("sigActionBtn").textContent =
+    mode === "coords" ? "Tap Preview to Place Signature" : "Place Signature Now";
+  exitCanvasMode();
+}
+
+function handleSigButton() {
+  if (state.sigSource === "draw" && !state.sigHasInk) {
+    return showStatus("Draw your signature in the box first.", "err");
+  }
+  if (state.sigSource === "upload" && !document.getElementById("sigFile").files[0]) {
+    return showStatus("Choose a signature/stamp image first.", "err");
+  }
+  const mode = document.getElementById("sigMode").value;
+  if (mode === "coords") {
+    startCanvasMode("sign");
+  } else {
+    sendSignatureRequest(mode, null, null);
+  }
+}
+
+async function sendSignatureRequest(mode, x_pct, y_pct) {
+  const fd = new FormData();
+  if (state.sigSource === "draw") {
+    fd.append("drawn_data_url", sigCanvas.toDataURL("image/png"));
+  } else {
+    fd.append("image", document.getElementById("sigFile").files[0]);
+  }
+  fd.append("placement_mode", mode);
+  fd.append("anchor_text", document.getElementById("sigAnchor").value);
+  fd.append("page_num", String(state.currentPage));
+  fd.append("width_pct", String(parseInt(document.getElementById("sigWidth").value, 10) / 100));
+  if (x_pct !== null && y_pct !== null) {
+    fd.append("x_pct", String(x_pct));
+    fd.append("y_pct", String(y_pct));
+  }
+  showStatus("Placing signature...", "busy");
+  try {
+    const res = await apiFetch(`/api/signature/${state.sid}`, { method: "POST", body: fd });
+    const data = await res.json();
+    applySessionState(data);
+    showStatus(data.summary);
+  } catch (e) { showStatus(e.message, "err"); }
+}
+
+// ---------------- Compress ----------------
+function selectCompressPreset(preset, btn) {
+  state.compressPreset = preset;
+  document.querySelectorAll(".preset-card").forEach(b => b.classList.remove("active"));
+  btn.classList.add("active");
+}
+
+async function doCompress() {
+  const grayscale = document.getElementById("compGray").checked;
+  showStatus(`Compressing PDF (${state.compressPreset})...`, "busy");
+  try {
+    const res = await apiFetch(`/api/compress/${state.sid}`, {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ preset: state.compressPreset, grayscale })
+    });
+    const data = await res.json();
+    applySessionState(data);
+    const box = document.getElementById("compressResult");
+    if (data.compress_stats) {
+      const s = data.compress_stats;
+      box.innerHTML = `<strong>Size reduced:</strong> ${s.before_label} → <strong>${s.after_label}</strong> (${s.saved_pct > 0 ? s.saved_pct + "% smaller" : "already optimized"})`;
+      box.classList.remove("hidden");
+    }
+    showStatus(data.summary);
+  } catch (e) { showStatus(e.message, "err"); }
+}
+
+// ---------------- Watermark & Header/Footer ----------------
+async function doWatermark() {
+  const text = document.getElementById("wmText").value.trim();
+  if (!text) return showStatus("Enter watermark text.", "err");
+  const body = {
+    text,
+    angle: parseInt(document.getElementById("wmAngle").value, 10),
+    font_size: parseInt(document.getElementById("wmSize").value, 10) || 48,
+    color: document.getElementById("wmColor").value,
+    opacity: parseInt(document.getElementById("wmOpacity").value, 10) / 100,
+    pages: document.getElementById("wmPages").value.trim() || "all",
+  };
+  showStatus("Applying watermark...", "busy");
+  try {
+    const res = await apiFetch(`/api/watermark/${state.sid}`, {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body)
+    });
+    const data = await res.json();
+    applySessionState(data);
+    showStatus(data.summary);
+  } catch (e) { showStatus(e.message, "err"); }
+}
+
+async function doHeaderFooter() {
+  const body = {
+    header_text: document.getElementById("hfHeader").value,
+    footer_text: document.getElementById("hfFooter").value,
+    add_page_numbers: document.getElementById("hfNums").checked,
+    page_num_format: document.getElementById("hfFormat").value,
+    position: document.getElementById("hfPos").value,
+  };
+  showStatus("Stamping headers/page numbers...", "busy");
+  try {
+    const res = await apiFetch(`/api/header-footer/${state.sid}`, {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body)
+    });
+    const data = await res.json();
+    applySessionState(data);
+    showStatus(data.summary);
+  } catch (e) { showStatus(e.message, "err"); }
+}
+
+// ---------------- Forms ----------------
+async function loadFormFields() {
+  showStatus("Scanning interactive form fields...", "busy");
+  try {
+    const res = await apiFetch(`/api/forms/${state.sid}`);
+    const data = await res.json();
+    state.formFields = data.fields || [];
+    const box = document.getElementById("formFieldsContainer");
+    box.innerHTML = "";
+    if (!state.formFields.length) {
+      box.innerHTML = '<p class="hint">No fillable AcroForm fields detected in this PDF. You can still use Text Stamp under Redact to type anywhere.</p>';
+      document.getElementById("formActions").classList.add("hidden");
+      showStatus("No fillable form fields found.", "err");
+      return;
+    }
+    state.formFields.forEach((f, idx) => {
+      const wrap = document.createElement("div");
+      wrap.className = "form-item";
+      const fid = `ff_${idx}`;
+      if (f.type.includes("check")) {
+        const checked = f.value === true || String(f.value).toLowerCase() === "yes" || String(f.value).toLowerCase() === "on";
+        wrap.innerHTML = `<label class="check-row" style="margin-top:0;"><input id="${fid}" type="checkbox" ${checked ? "checked" : ""} /> <span>${escapeHtml(f.label)} <small style="color:var(--text-soft)">(P.${f.page})</small></span></label>`;
+      } else if (f.options && f.options.length) {
+        const opts = f.options.map(o => `<option value="${escapeHtml(o)}" ${o === f.value ? "selected" : ""}>${escapeHtml(o)}</option>`).join("");
+        wrap.innerHTML = `<label>${escapeHtml(f.label)} <small>(P.${f.page})</small><select id="${fid}">${opts}</select></label>`;
+      } else {
+        wrap.innerHTML = `<label>${escapeHtml(f.label)} <small>(P.${f.page})</small><input id="${fid}" type="text" value="${escapeHtml(f.value)}" /></label>`;
+      }
+      box.appendChild(wrap);
+    });
+    document.getElementById("formActions").classList.remove("hidden");
+    showStatus(`Detected ${state.formFields.length} form field(s).`);
+  } catch (e) { showStatus(e.message, "err"); }
+}
+
+async function saveFormFields() {
+  const values = {};
+  state.formFields.forEach((f, idx) => {
+    const el = document.getElementById(`ff_${idx}`);
+    if (!el) return;
+    values[f.name] = el.type === "checkbox" ? el.checked : el.value;
+  });
+  const flatten = document.getElementById("formFlatten").checked;
+  showStatus("Saving form values...", "busy");
+  try {
+    const res = await apiFetch(`/api/forms/${state.sid}`, {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ values, flatten })
+    });
+    const data = await res.json();
+    applySessionState(data);
+    showStatus(data.summary);
+  } catch (e) { showStatus(e.message, "err"); }
+}
+
+// ---------------- Organize Pages ----------------
+async function doRotate() {
+  const pages = document.getElementById("orgRotPages").value.trim() || String(state.currentPage);
+  const angle = parseInt(document.getElementById("orgRotAngle").value, 10);
+  try {
+    const res = await apiFetch(`/api/organize/${state.sid}/rotate`, {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ pages, angle })
+    });
+    const data = await res.json();
+    applySessionState(data);
+    showStatus(data.summary);
+  } catch (e) { showStatus(e.message, "err"); }
+}
+
+async function doReorderCustom() {
+  const raw = document.getElementById("orgOrder").value.trim();
+  const order = raw.split(/[,\s]+/).map(x => parseInt(x, 10)).filter(n => !isNaN(n));
+  if (!order.length) return showStatus("Enter comma-separated page numbers (e.g. 3, 1, 2).", "err");
+  await submitReorder(order);
+}
+
+async function submitReorder(order) {
+  showStatus("Reordering pages...", "busy");
+  try {
+    const res = await apiFetch(`/api/organize/${state.sid}/reorder`, {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ order })
+    });
+    const data = await res.json();
+    applySessionState(data);
+    showStatus(data.summary);
+  } catch (e) { showStatus(e.message, "err"); }
+}
+
+async function doDeletePages() {
+  const pages = document.getElementById("orgDelPages").value.trim();
+  if (!pages) return showStatus("Enter page number(s) to delete.", "err");
+  try {
+    const res = await apiFetch(`/api/organize/${state.sid}/delete`, {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ pages })
+    });
+    const data = await res.json();
+    applySessionState(data);
+    showStatus(data.summary);
+  } catch (e) { showStatus(e.message, "err"); }
+}
+
+async function doExtractPages() {
+  const pages = document.getElementById("orgExtPages").value.trim();
+  if (!pages) return showStatus("Enter page number(s) to keep.", "err");
+  try {
+    const res = await apiFetch(`/api/organize/${state.sid}/extract`, {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ pages })
+    });
+    const data = await res.json();
+    applySessionState(data);
+    showStatus(data.summary);
+  } catch (e) { showStatus(e.message, "err"); }
+}
+
+async function doMergePdf() {
+  const file = document.getElementById("orgMergeFile").files[0];
+  if (!file) return showStatus("Choose a second PDF to merge.", "err");
+  const fd = new FormData();
+  fd.append("file", file);
+  fd.append("password", document.getElementById("orgMergePass").value);
+  showStatus("Merging PDFs...", "busy");
+  try {
+    const res = await apiFetch(`/api/organize/${state.sid}/merge`, { method: "POST", body: fd });
+    const data = await res.json();
+    applySessionState(data);
+    showStatus(data.summary);
+  } catch (e) { showStatus(e.message, "err"); }
+}
+
+// ---------------- Bulk Excel & Metadata ----------------
+async function downloadBlobResponse(res, fallbackName) {
+  const blob = await res.blob();
+  const cd = res.headers.get("content-disposition") || "";
+  const m = cd.match(/filename="?([^"]+)"?/i);
+  const fname = m ? m[1] : fallbackName;
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = fname;
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+
+async function downloadBulkTemplate() {
+  try {
+    const res = await apiFetch("/api/bulk-template");
+    await downloadBlobResponse(res, "Bulk_Replace_Template.xlsx");
+  } catch (e) { showStatus(e.message, "err"); }
+}
+
+async function doBulkExcel() {
+  const file = document.getElementById("bulkExcelInput").files[0];
+  if (!file) return showStatus("Choose a filled .xlsx file first.", "err");
+  const fd = new FormData(); fd.append("file", file);
+  showStatus("Applying bulk Excel rules...", "busy");
+  try {
+    const res = await apiFetch(`/api/bulk-excel/${state.sid}`, { method: "POST", body: fd });
+    const data = await res.json();
+    applySessionState(data);
+    showStatus(data.summary);
+  } catch (e) { showStatus(e.message, "err"); }
+}
+
+async function loadMetadata() {
+  try {
+    const res = await apiFetch(`/api/metadata/${state.sid}`);
+    const m = await res.json();
+    document.getElementById("metaTitle").value = m.title || "";
+    document.getElementById("metaAuthor").value = m.author || "";
+    document.getElementById("metaSubject").value = m.subject || "";
+    document.getElementById("metaKeywords").value = m.keywords || "";
+    document.getElementById("metaCreator").value = m.creator || "";
+    document.getElementById("metaReadonly").textContent = `Producer: ${m.producer || "None"} · Size: ${m.size_label}`;
+  } catch (e) { showStatus(e.message, "err"); }
+}
+
+async function saveMetadata(scrub) {
+  const body = {
+    scrub,
+    title: document.getElementById("metaTitle").value,
+    author: document.getElementById("metaAuthor").value,
+    subject: document.getElementById("metaSubject").value,
+    keywords: document.getElementById("metaKeywords").value,
+    creator: document.getElementById("metaCreator").value,
+  };
+  showStatus(scrub ? "Scrubbing hidden metadata..." : "Updating metadata...", "busy");
+  try {
+    const res = await apiFetch(`/api/metadata/${state.sid}`, {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body)
+    });
+    const data = await res.json();
+    applySessionState(data);
+    loadMetadata();
+    showStatus(data.summary);
+  } catch (e) { showStatus(e.message, "err"); }
+}
+
+// ---------------- History & Undo ----------------
+async function doUndo() {
+  try {
+    const res = await apiFetch(`/api/undo/${state.sid}`, { method: "POST" });
+    const data = await res.json();
+    applySessionState(data);
+    showStatus(data.summary);
+  } catch (e) { showStatus(e.message, "err"); }
+}
+
+function openHistoryModal() {
+  const list = document.getElementById("historyList");
+  list.innerHTML = "";
+  const lastIdx = state.history.length - 1;
+  [...state.history].reverse().forEach(item => {
+    const div = document.createElement("div");
+    div.className = "hist-item" + (item.index === lastIdx ? " current" : "");
+    const actionBtn = item.index === lastIdx
+      ? '<span class="pill-badge">Current</span>'
+      : `<button onclick="revertToStep(${item.index})">Restore</button>`;
+    div.innerHTML = `<div><strong>#${item.index + 1} ${escapeHtml(item.summary)}</strong><div class="hint" style="margin:2px 0 0;">${item.timestamp || ""}</div></div>${actionBtn}`;
+    list.appendChild(div);
+  });
+  document.getElementById("historyModal").classList.remove("hidden");
+}
+
+async function revertToStep(stepIdx) {
+  document.getElementById("historyModal").classList.add("hidden");
+  showStatus("Restoring checkpoint...", "busy");
+  try {
+    const res = await apiFetch(`/api/revert/${state.sid}/${stepIdx}`, { method: "POST" });
+    const data = await res.json();
+    applySessionState(data);
+    showStatus(data.summary);
+  } catch (e) { showStatus(e.message, "err"); }
+}
+
+// ---------------- Exports & ZIP ----------------
+async function downloadExport(fmt) {
+  showStatus(`Preparing ${fmt.toUpperCase()} export...`, "busy");
+  try {
+    const res = await apiFetch(`/api/export/${state.sid}/${fmt}`);
+    await downloadBlobResponse(res, `document.${fmt}`);
+    showStatus(`Downloaded ${fmt.toUpperCase()}.`);
+  } catch (e) { showStatus(e.message, "err"); }
+}
+
+function openEncryptModal() {
+  document.getElementById("encPass").value = "";
+  document.getElementById("encryptModal").classList.remove("hidden");
+}
+
+async function downloadEncryptedPdf() {
+  const password = document.getElementById("encPass").value;
+  document.getElementById("encryptModal").classList.add("hidden");
+  showStatus("Encrypting PDF (AES-256)...", "busy");
+  try {
+    const res = await apiFetch(`/api/export/${state.sid}/pdf-encrypted`, {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ password })
+    });
+    await downloadBlobResponse(res, "protected.pdf");
+    showStatus("Encrypted PDF downloaded.");
+  } catch (e) { showStatus(e.message, "err"); }
+}
+
+async function runZipSingle() {
+  const old_text = document.getElementById("zipOld").value;
+  const new_text = document.getElementById("zipNew").value;
+  if (!old_text) return showStatus("Enter text to find.", "err");
+  const fd = new FormData(); fd.append("old_text", old_text); fd.append("new_text", new_text);
+  showStatus("Processing all PDFs in ZIP...", "busy");
+  try {
+    const res = await apiFetch(`/api/zip/${state.sid}/run`, { method: "POST", body: fd });
+    await downloadBlobResponse(res, "edited_batch.zip");
+    showStatus("Batch ZIP downloaded!");
+  } catch (e) { showStatus(e.message, "err"); }
+}
+
+async function runZipExcel(file) {
+  if (!file) return;
+  const fd = new FormData(); fd.append("excel", file);
+  showStatus("Applying Excel rules across ZIP...", "busy");
+  try {
+    const res = await apiFetch(`/api/zip/${state.sid}/run`, { method: "POST", body: fd });
+    await downloadBlobResponse(res, "edited_batch.zip");
+    showStatus("Batch ZIP downloaded!");
+  } catch (e) { showStatus(e.message, "err"); }
+}
+</script>
+</body>
+</html>
